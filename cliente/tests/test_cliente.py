@@ -77,7 +77,8 @@ def test_arquivo_da_fila_corrompido_nao_derruba_o_cliente():
 
 def test_gravar_json_nao_deixa_arquivo_temporario(arquivos_temporarios):
     C.gravar_json(C.ARQ_FILA, [{'a': 'ç'}])
-    assert json.load(open(C.ARQ_FILA, encoding='utf-8')) == [{'a': 'ç'}]
+    with open(C.ARQ_FILA, encoding='utf-8') as f:
+        assert json.load(f) == [{'a': 'ç'}]
     assert not list(arquivos_temporarios.glob('*.tmp'))
 
 

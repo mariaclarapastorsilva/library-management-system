@@ -1,0 +1,128 @@
+"""Scripts de linha de comando: backup, criar_admin e limpar_registros."""
+import os
+import runpy
+import sqlite3
+
+import pytest
+from werkzeug.security import check_password_hash
+
+from app.db import BASE, conectar, criar_banco
+
+
+def rodar(monkeypatch, script, *args):
+    monkeypatch.setattr('sys.argv', [script, *args])
+    runpy.run_path(os.path.join(BASE, script), run_name='__main__')
+
+
+@pytest.fixture
+def banco(monkeypatch, tmp_path):
+    caminho = str(tmp_path / 'biblioteca.db')
+    criar_banco(caminho)
+    monkeypatch.setenv('DATABASE', caminho)
+    return caminho
+
+
+# --- backup.py ---
+
+def test_backup_copia_o_banco(monkeypatch, tmp_path, banco):
+    con = conectar(banco)
+    con.execute("INSERT INTO usuarios (prontuario, nome, curso) VALUES ('JC1', 'Ana', 'Info')")
+    con.commit()
+    destino = tmp_path / 'backups'
+    try:
+        rodar(monkeypatch, 'backup.py', str(destino))
+    finally:
+        con.close()
+
+    copias = list(destino.glob('biblioteca_*.db'))
+    assert len(copias) == 1
+    copia = sqlite3.connect(copias[0])
+    try:
+        assert copia.execute('SELECT nome FROM usuarios').fetchall() == [('Ana',)]
+    finally:
+        copia.close()
+
+
+def test_backup_mantem_so_os_mais_recentes(monkeypatch, tmp_path, banco):
+    destino = tmp_path / 'backups'
+    destino.mkdir()
+    antigos = ['biblioteca_20200101_000000.db', 'biblioteca_20200102_000000.db',
+               'biblioteca_20200103_000000.db']
+    for nome in antigos:
+        (destino / nome).write_bytes(b'')
+    (destino / 'outro_arquivo.db').write_bytes(b'')
+
+    rodar(monkeypatch, 'backup.py', str(destino), '2')
+
+    restantes = sorted(p.name for p in destino.iterdir())
+    assert not set(antigos[:2]) & set(restantes)
+    assert antigos[2] in restantes
+    assert 'outro_arquivo.db' in restantes
+    assert len([n for n in restantes if n.startswith('biblioteca_')]) == 2
+
+
+# --- criar_admin.py ---
+
+def digitar(monkeypatch, *senhas):
+    respostas = iter(senhas)
+    monkeypatch.setattr('getpass.getpass', lambda prompt='': next(respostas))
+
+
+def senha_hash(banco, usuario):
+    con = conectar(banco)
+    try:
+        linha = con.execute('SELECT senha_hash FROM administradores WHERE usuario = ?', (usuario,)).fetchone()
+    finally:
+        con.close()
+    return linha and linha[0]
+
+
+def test_criar_admin_e_trocar_senha(monkeypatch, banco, capsys):
+    digitar(monkeypatch, 'senha-boa-1', 'senha-boa-1')
+    rodar(monkeypatch, 'criar_admin.py', ' maria ')
+    assert check_password_hash(senha_hash(banco, 'maria'), 'senha-boa-1')
+    assert 'Administrador "maria" salvo.' in capsys.readouterr().out
+
+    digitar(monkeypatch, 'senha-nova-2', 'senha-nova-2')
+    rodar(monkeypatch, 'criar_admin.py', 'maria')
+    assert check_password_hash(senha_hash(banco, 'maria'), 'senha-nova-2')
+
+
+def test_criar_admin_cria_o_banco_se_nao_existir(monkeypatch, tmp_path):
+    caminho = str(tmp_path / 'nova_pasta' / 'biblioteca.db')
+    monkeypatch.setenv('DATABASE', caminho)
+    digitar(monkeypatch, 'senha-boa-1', 'senha-boa-1')
+    rodar(monkeypatch, 'criar_admin.py', 'maria')
+    assert senha_hash(caminho, 'maria')
+
+
+@pytest.mark.parametrize('senhas, mensagem', [
+    (('curta', 'curta'), 'pelo menos 8'),
+    (('senha-boa-1', 'outra-senha'), 'não conferem'),
+])
+def test_criar_admin_recusa_senha_invalida(monkeypatch, banco, senhas, mensagem):
+    digitar(monkeypatch, *senhas)
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, 'criar_admin.py', 'maria')
+    assert mensagem in str(saida.value.code)
+    assert senha_hash(banco, 'maria') is None
+
+
+def test_criar_admin_exige_o_usuario(monkeypatch, banco):
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, 'criar_admin.py')
+    assert 'Uso:' in str(saida.value.code)
+
+
+# --- limpar_registros.py (linha de comando; a lógica está em test_limpeza.py) ---
+
+def test_limpar_registros_pela_linha_de_comando(monkeypatch, banco, capsys):
+    rodar(monkeypatch, 'limpar_registros.py', '--meses', '12')
+    assert 'Prazo: 12 meses.' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('args', [[], ['--meses', '0']])
+def test_limpar_registros_exige_prazo_valido(monkeypatch, banco, args):
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, 'limpar_registros.py', *args)
+    assert saida.value.code == 2

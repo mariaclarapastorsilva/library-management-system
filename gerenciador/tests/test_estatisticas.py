@@ -41,14 +41,17 @@ def test_gerador_da_demonstracao(tmp_path):
     caminho = str(tmp_path / 'demo.db')
     total = gerar(caminho, semanas=2)
     con = conectar(caminho)
-    assert total > 100
-    assert con.execute('SELECT COUNT(*) FROM sessoes').fetchone()[0] == total
-    assert con.execute("SELECT COUNT(*) FROM administradores WHERE usuario = 'demo'").fetchone()[0] == 1
-    # Ninguém usa duas máquinas ao mesmo tempo entre as sessões em andamento.
-    abertas = [r[0] for r in con.execute('SELECT usuario_id FROM sessoes WHERE saida IS NULL')]
-    assert len(abertas) == len(set(abertas))
-    # Nenhuma sessão começa no futuro nem termina antes de começar.
-    assert con.execute("SELECT COUNT(*) FROM sessoes WHERE entrada > datetime('now', 'localtime') "
-                       "OR saida < entrada").fetchone()[0] == 0
-    # Domingo não tem uso.
-    assert con.execute("SELECT COUNT(*) FROM sessoes WHERE strftime('%w', entrada) = '0'").fetchone()[0] == 0
+    try:
+        assert total > 100
+        assert con.execute('SELECT COUNT(*) FROM sessoes').fetchone()[0] == total
+        assert con.execute("SELECT COUNT(*) FROM administradores WHERE usuario = 'demo'").fetchone()[0] == 1
+        # Ninguém usa duas máquinas ao mesmo tempo entre as sessões em andamento.
+        abertas = [r[0] for r in con.execute('SELECT usuario_id FROM sessoes WHERE saida IS NULL')]
+        assert len(abertas) == len(set(abertas))
+        # Nenhuma sessão começa no futuro nem termina antes de começar.
+        assert con.execute("SELECT COUNT(*) FROM sessoes WHERE entrada > datetime('now', 'localtime') "
+                           "OR saida < entrada").fetchone()[0] == 0
+        # Domingo não tem uso.
+        assert con.execute("SELECT COUNT(*) FROM sessoes WHERE strftime('%w', entrada) = '0'").fetchone()[0] == 0
+    finally:
+        con.close()

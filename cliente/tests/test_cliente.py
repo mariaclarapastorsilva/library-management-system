@@ -117,3 +117,57 @@ def test_senha_de_manutencao():
 def test_api_sem_servidor_vira_erro_de_rede():
     with pytest.raises(C.ErroRede):
         C.Api('http://127.0.0.1:9', '', 1).enviar('/api/login', {})
+
+
+@pytest.fixture
+def servidor_http():
+    """Servidor HTTP local que responde com o status e o corpo definidos pelo teste."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    resposta = {'status': 200, 'corpo': b'{}', 'recebido': None}
+
+    class Tratador(BaseHTTPRequestHandler):
+        def do_POST(self):
+            tamanho = int(self.headers['Content-Length'])
+            resposta['recebido'] = (self.path, self.headers.get('X-Token'), json.loads(self.rfile.read(tamanho)))
+            self.send_response(resposta['status'])
+            self.end_headers()
+            self.wfile.write(resposta['corpo'])
+
+        def log_message(self, *_args):
+            pass
+
+    servidor = HTTPServer(('127.0.0.1', 0), Tratador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    resposta['url'] = f'http://127.0.0.1:{servidor.server_port}'
+    yield resposta
+    servidor.shutdown()
+    servidor.server_close()
+
+
+def test_api_envia_token_e_le_a_resposta(servidor_http):
+    servidor_http['status'], servidor_http['corpo'] = 201, b'{"ok": true}'
+    api = C.Api(servidor_http['url'], 'segredo', 2)
+    assert api.enviar('/api/login', {'nome': 'Ana'}) == (201, {'ok': True})
+    assert servidor_http['recebido'] == ('/api/login', 'segredo', {'nome': 'Ana'})
+
+
+def test_api_sem_token_nao_manda_o_cabecalho(servidor_http):
+    C.Api(servidor_http['url'], '', 2).enviar('/api/login', {})
+    assert servidor_http['recebido'][1] is None
+
+
+@pytest.mark.parametrize('corpo, esperado', [
+    (b'{"erro": "recusado"}', {'erro': 'recusado'}),
+    (b'<html>nao e json</html>', {}),
+])
+def test_api_devolve_recusa_do_servidor(servidor_http, corpo, esperado):
+    servidor_http['status'], servidor_http['corpo'] = 400, corpo
+    assert C.Api(servidor_http['url'], '', 2).enviar('/api/login', {}) == (400, esperado)
+
+
+def test_api_erro_interno_do_servidor_vira_erro_de_rede(servidor_http):
+    servidor_http['status'] = 500
+    with pytest.raises(C.ErroRede):
+        C.Api(servidor_http['url'], '', 2).enviar('/api/login', {})

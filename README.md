@@ -229,7 +229,7 @@ O comando gera alunos e sessões fictícios de 6 semanas num banco separado (`da
 
 ## Testes
 
-Os testes automáticos cobrem a API, o painel, os relatórios, as estatísticas, a limpeza de registros, os scripts de backup e de criação de administrador e a lógica do cliente (fila offline, configuração e senha de manutenção). Para rodar, na pasta raiz do projeto:
+Os testes automáticos cobrem a API, o painel, os relatórios, as estatísticas, a limpeza de registros, os scripts de backup e de criação de administrador e o cliente (fila offline, configuração, comunicação com o servidor, telas de entrada e saída, bloqueio e saída de manutenção). Para rodar, na pasta raiz do projeto:
 
 ```bash
 python -m pip install -r requirements-dev.txt

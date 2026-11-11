@@ -112,13 +112,14 @@ class Api:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return resp.status, json.loads(resp.read() or b'{}')
         except urllib.error.HTTPError as e:
-            if e.code >= 500:
-                raise ErroRede(f'servidor respondeu {e.code}') from e
-            try:
-                corpo = json.loads(e.read() or b'{}')
-            except ValueError:
-                corpo = {}
-            return e.code, corpo
+            with e:  # fecha a resposta de erro, que também é uma conexão aberta
+                if e.code >= 500:
+                    raise ErroRede(f'servidor respondeu {e.code}') from e
+                try:
+                    corpo = json.loads(e.read() or b'{}')
+                except ValueError:
+                    corpo = {}
+                return e.code, corpo
         except (urllib.error.URLError, OSError, ValueError) as e:
             raise ErroRede(str(e)) from e
 

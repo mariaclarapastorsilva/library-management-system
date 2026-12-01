@@ -76,3 +76,16 @@ def test_token_da_api(criar):
     r = client.post('/api/login', json={'prontuario': 'JC1', 'nome': 'A', 'curso': 'B', 'maquina': 'C'},
                     headers={'X-Token': 'segredo'})
     assert r.status_code == 201
+
+
+def test_corpo_que_nao_e_objeto_json_e_recusado(client):
+    # Um 500 aqui faria o cliente guardar o evento na fila e reenviar para sempre.
+    for corpo in ('[1, 2]', '"texto"', '123'):
+        for rota in ('/api/login', '/api/logout'):
+            r = client.post(rota, data=corpo, content_type='application/json')
+            assert r.status_code == 400, (rota, corpo)
+
+
+def test_logout_recusa_horario_invalido(client):
+    api_login(client)
+    assert api_logout(client, horario='ontem').status_code == 400

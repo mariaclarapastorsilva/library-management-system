@@ -15,6 +15,12 @@ def verificar_token():
         return jsonify(erro='token inválido'), 401
 
 
+def _dados():
+    """Corpo JSON da requisição; qualquer coisa que não seja um objeto vira {}."""
+    dados = request.get_json(silent=True)
+    return dados if isinstance(dados, dict) else {}
+
+
 def _campos(dados, *nomes):
     return {n: str(dados.get(n) or '').strip() for n in nomes}
 
@@ -34,7 +40,7 @@ def _horario(valor):
 
 @bp.post('/login')
 def login():
-    dados = request.get_json(silent=True) or {}
+    dados = _dados()
     campos = _campos(dados, 'prontuario', 'nome', 'curso', 'maquina')
     faltando = [n for n, v in campos.items() if not v]
     if faltando:
@@ -75,7 +81,7 @@ def login():
 
 @bp.post('/logout')
 def logout():
-    dados = request.get_json(silent=True) or {}
+    dados = _dados()
     maquina = _campos(dados, 'maquina')['maquina']
     if not maquina:
         return jsonify(erro='campo obrigatório: maquina'), 400

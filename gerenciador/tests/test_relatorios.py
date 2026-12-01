@@ -46,3 +46,27 @@ def test_pdf(admin):
 
 def test_formato_desconhecido(admin):
     assert admin.get('/painel/relatorios/historico.doc').status_code == 404
+
+
+FORMULA = '=HYPERLINK("http://exemplo.com","Clique")'
+
+
+def preparar_com_formula(admin):
+    api_login(admin, nome=FORMULA, curso='+1+1', prontuario='@jc1')
+
+
+def test_csv_nao_deixa_texto_do_aluno_virar_formula(admin):
+    preparar_com_formula(admin)
+    linha = admin.get('/painel/relatorios/historico.csv').data.decode('utf-8-sig').splitlines()[1]
+    prontuario, nome, curso = linha.split(';')[:3]
+    assert prontuario == "'@JC1"
+    assert nome == '"\'' + FORMULA.replace('"', '""') + '"'
+    assert curso == "'+1+1"
+
+
+def test_xlsx_grava_texto_do_aluno_como_texto(admin):
+    preparar_com_formula(admin)
+    planilha = load_workbook(io.BytesIO(admin.get('/painel/relatorios/historico.xlsx').data)).active
+    nome = planilha['B2']
+    assert nome.value == FORMULA  # texto exatamente como digitado...
+    assert nome.data_type == 's'  # ...mas guardado como texto, não como fórmula

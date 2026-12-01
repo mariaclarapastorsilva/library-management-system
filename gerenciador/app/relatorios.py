@@ -11,6 +11,16 @@ bp = Blueprint('relatorios', __name__, url_prefix='/painel/relatorios')
 
 CABECALHO = ['Prontuário', 'Nome', 'Curso', 'Máquina', 'Entrada', 'Saída', 'Duração (min)']
 
+# O Excel trata como fórmula a célula que começa com um destes caracteres. Nome, curso e
+# prontuário são digitados pelo aluno, então não podem chegar à planilha como fórmula.
+INICIO_DE_FORMULA = ('=', '+', '-', '@', '\t', '\r')
+
+
+def _sem_formula(valor):
+    if isinstance(valor, str) and valor.startswith(INICIO_DE_FORMULA):
+        return "'" + valor
+    return valor
+
 
 def _linhas():
     for s in consultar_historico(request.args):
@@ -29,7 +39,7 @@ def gerar_csv():
     # ';' e BOM UTF-8 para o Excel em português abrir direto, com acentos.
     escritor = csv.writer(saida, delimiter=';')
     escritor.writerow(CABECALHO)
-    escritor.writerows(_linhas())
+    escritor.writerows([_sem_formula(v) for v in linha] for linha in _linhas())
     return _download('﻿' + saida.getvalue(), 'text/csv; charset=utf-8', 'csv')
 
 
@@ -45,6 +55,9 @@ def gerar_xlsx():
         celula.font = Font(bold=True)
     for linha in _linhas():
         ws.append(linha)
+        for celula in ws[ws.max_row]:
+            if celula.data_type == 'f':  # o openpyxl transforma em fórmula todo texto que começa com '='
+                celula.data_type = 's'
     for coluna, largura in zip('ABCDEFG', (14, 32, 24, 16, 20, 20, 14)):
         ws.column_dimensions[coluna].width = largura
     ws.freeze_panes = 'A2'

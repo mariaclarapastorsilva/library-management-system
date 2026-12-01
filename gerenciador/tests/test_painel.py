@@ -85,3 +85,22 @@ def test_trocar_senha(admin, criar_admin, app):
     assert not entra('admin', SENHA_ADMIN)
     assert entra('admin', 'nova-senha-1')
     assert entra('outro', SENHA_ADMIN)
+
+
+def test_trocar_senha_expulsa_as_outras_sessoes(admin, app):
+    # Se a senha vazou, quem entrou com ela não pode continuar logado depois da troca.
+    intruso = app.test_client()
+    intruso.post('/painel/login', data={'usuario': 'admin', 'senha': SENHA_ADMIN})
+    assert intruso.get('/painel/').status_code == 200
+
+    admin.post('/painel/senha', data={'atual': SENHA_ADMIN, 'nova': 'nova-senha-1', 'confirmacao': 'nova-senha-1'})
+
+    assert intruso.get('/painel/').status_code == 302
+    assert admin.get('/painel/').status_code == 200  # quem trocou continua dentro
+
+
+def test_senha_trocada_fora_do_painel_expulsa_as_sessoes(admin, db):
+    # Ex.: a CTI redefine a senha com criar_admin.py.
+    db.execute("UPDATE administradores SET senha_hash = 'outro-hash' WHERE usuario = 'admin'")
+    db.commit()
+    assert admin.get('/painel/').status_code == 302

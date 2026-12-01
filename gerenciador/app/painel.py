@@ -1,4 +1,6 @@
 """Painel web do administrador."""
+import hashlib
+import hmac
 from functools import wraps
 
 from flask import (Blueprint, flash, g, redirect, render_template, request,
@@ -58,13 +60,26 @@ def login_obrigatorio(view):
     return interna
 
 
+def _marca(senha_hash):
+    """Vai no cookie da sessão: muda quando a senha muda, o que derruba os logins antigos.
+
+    É um resumo do hash, para o cookie (que pode ser lido por quem o tem) não carregar
+    nenhum pedaço do hash da senha.
+    """
+    return hashlib.sha256(senha_hash.encode()).hexdigest()[:32]
+
+
 @bp.before_app_request
 def carregar_admin():
     admin_id = session.get('admin_id')
     g.admin = None
     if admin_id is not None:
-        g.admin = get_db().execute('SELECT id, usuario FROM administradores WHERE id = ?',
-                                   (admin_id,)).fetchone()
+        admin = get_db().execute('SELECT id, usuario, senha_hash FROM administradores WHERE id = ?',
+                                 (admin_id,)).fetchone()
+        if admin and hmac.compare_digest(session.get('marca', ''), _marca(admin['senha_hash'])):
+            g.admin = admin
+        else:
+            session.clear()  # administrador removido ou senha trocada depois deste login
 
 
 @bp.route('/login', methods=['GET', 'POST'])
@@ -75,6 +90,7 @@ def login():
         if admin and check_password_hash(admin['senha_hash'], request.form.get('senha', '')):
             session.clear()
             session['admin_id'] = admin['id']
+            session['marca'] = _marca(admin['senha_hash'])
             proximo = request.args.get('proximo', '')
             # Só redireciona para caminhos internos do painel.
             if not proximo.startswith('/painel/'):
@@ -99,9 +115,10 @@ def trocar_senha():
         elif nova != request.form.get('confirmacao', ''):
             flash('A confirmação não confere com a nova senha.', 'erro')
         else:
-            db.execute('UPDATE administradores SET senha_hash = ? WHERE id = ?',
-                       (generate_password_hash(nova), g.admin['id']))
+            novo_hash = generate_password_hash(nova)
+            db.execute('UPDATE administradores SET senha_hash = ? WHERE id = ?', (novo_hash, g.admin['id']))
             db.commit()
+            session['marca'] = _marca(novo_hash)  # esta sessão continua; as outras caem
             flash('Senha alterada.', 'ok')
             return redirect(url_for('painel.ativas'))
     return render_template('senha.html')

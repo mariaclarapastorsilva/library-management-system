@@ -1,15 +1,31 @@
 """Painel web do administrador."""
 import hashlib
 import hmac
+import time
 from functools import wraps
 
-from flask import (Blueprint, flash, g, redirect, render_template, request,
+from flask import (Blueprint, current_app, flash, g, redirect, render_template, request,
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import agora, get_db
 
 bp = Blueprint('painel', __name__, url_prefix='/painel')
+
+# Contra quem tenta adivinhar a senha: depois de MAX_FALHAS_LOGIN erros seguidos, o
+# computador (IP) fica sem poder tentar até o erro mais antigo ter BLOQUEIO_LOGIN_SEGUNDOS.
+MAX_FALHAS_LOGIN = 5
+BLOQUEIO_LOGIN_SEGUNDOS = 15 * 60
+_relogio = time.monotonic
+
+
+def _falhas_recentes(ip):
+    """Lista (alterável) dos horários das senhas erradas recentes deste IP."""
+    falhas = current_app.extensions.setdefault('falhas_login', {})
+    limite = _relogio() - BLOQUEIO_LOGIN_SEGUNDOS
+    lista = falhas.setdefault(ip, [])
+    lista[:] = [t for t in lista if t > limite]
+    return lista
 
 CONSULTA_SESSOES = '''
     SELECT s.id, s.entrada, s.saida, u.prontuario, u.nome, u.curso,
@@ -85,9 +101,15 @@ def carregar_admin():
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
+        falhas = _falhas_recentes(request.remote_addr)
+        if len(falhas) >= MAX_FALHAS_LOGIN:
+            flash('Muitas tentativas com senha errada neste computador. '
+                  f'Espere {BLOQUEIO_LOGIN_SEGUNDOS // 60} minutos e tente de novo.', 'erro')
+            return render_template('login.html'), 429
         admin = get_db().execute('SELECT * FROM administradores WHERE usuario = ?',
                                  (request.form.get('usuario', '').strip(),)).fetchone()
         if admin and check_password_hash(admin['senha_hash'], request.form.get('senha', '')):
+            falhas.clear()
             session.clear()
             session['admin_id'] = admin['id']
             session['marca'] = _marca(admin['senha_hash'])
@@ -96,6 +118,7 @@ def login():
             if not proximo.startswith('/painel/'):
                 proximo = url_for('painel.ativas')
             return redirect(proximo)
+        falhas.append(_relogio())
         flash('Usuário ou senha inválidos.', 'erro')
     return render_template('login.html')
 

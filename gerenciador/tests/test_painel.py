@@ -104,3 +104,41 @@ def test_senha_trocada_fora_do_painel_expulsa_as_sessoes(admin, db):
     db.execute("UPDATE administradores SET senha_hash = 'outro-hash' WHERE usuario = 'admin'")
     db.commit()
     assert admin.get('/painel/').status_code == 302
+
+
+@pytest.fixture
+def relogio(monkeypatch):
+    """Relógio controlado pelo teste para o bloqueio de tentativas."""
+    import app.painel as painel
+    agora = {'t': 1000.0}
+    monkeypatch.setattr(painel, '_relogio', lambda: agora['t'])
+    return agora
+
+
+def tentar(client, senha, ip='10.0.0.7'):
+    return client.post('/painel/login', data={'usuario': 'admin', 'senha': senha},
+                       environ_base={'REMOTE_ADDR': ip})
+
+
+def test_muitas_senhas_erradas_bloqueiam_o_computador(client, criar_admin, relogio):
+    criar_admin()
+    for i in range(5):
+        assert tentar(client, f'chute{i}').status_code == 200
+    r = tentar(client, SENHA_ADMIN)  # bloqueado mesmo com a senha certa
+    assert r.status_code == 429
+    assert 'Muitas tentativas' in r.get_data(as_text=True)
+    assert tentar(client, SENHA_ADMIN, ip='10.0.0.8').status_code == 302  # outro computador entra
+
+    relogio['t'] += 15 * 60 + 1
+    assert tentar(client, SENHA_ADMIN).status_code == 302
+
+
+def test_acerto_zera_a_contagem_de_erros(app, criar_admin, relogio):
+    criar_admin()
+    client = app.test_client()
+    for i in range(4):
+        tentar(client, f'chute{i}')
+    assert tentar(client, SENHA_ADMIN).status_code == 302
+    for i in range(4):
+        tentar(app.test_client(), f'chute{i}')
+    assert tentar(app.test_client(), SENHA_ADMIN).status_code == 302

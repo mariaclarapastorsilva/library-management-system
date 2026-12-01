@@ -1,4 +1,4 @@
-# 🖥️ Library Management System - Controle de Acesso às Máquinas
+# Library Management System - Controle de Acesso às Máquinas
 
 [![Testes](https://github.com/mariaclarapastorsilva/library-management-system/actions/workflows/testes.yml/badge.svg)](https://github.com/mariaclarapastorsilva/library-management-system/actions/workflows/testes.yml)
 

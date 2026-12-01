@@ -266,6 +266,7 @@ O passo a passo completo, com as decisões necessárias, as permissões, a GPO, 
      /TR "python C:\caminho\gerenciador\backup.py D:\backups\biblioteca 30"
    ```
    O backup pode rodar com o servidor ligado. De vez em quando, copie a pasta de backups para outra máquina.
+   Se o banco não for encontrado (ex.: a variável `DATABASE` do servidor não foi definida também nesta tarefa), o backup para com erro sem apagar os backups antigos. Confira de vez em quando a coluna **Resultado da Última Execução** no Agendador de Tarefas: `0x0` é sucesso e `0x1` é erro.
 
 > ⚠️ O banco, os backups, os relatórios exportados e os arquivos `fila.json`/`sessao.json` do cliente contêm nome, curso e prontuário (LGPD) e estão no `.gitignore`. Não versione esses arquivos.
 

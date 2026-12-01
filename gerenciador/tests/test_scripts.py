@@ -126,3 +126,41 @@ def test_limpar_registros_exige_prazo_valido(monkeypatch, banco, args):
     with pytest.raises(SystemExit) as saida:
         rodar(monkeypatch, 'limpar_registros.py', *args)
     assert saida.value.code == 2
+
+
+@pytest.fixture
+def backups_bons(tmp_path):
+    destino = tmp_path / 'backups'
+    destino.mkdir()
+    for dia in (1, 2, 3):
+        (destino / f'biblioteca_2026010{dia}_000000.db').write_text('bom')
+    return destino
+
+
+def nomes_em(pasta):
+    return sorted(p.name for p in pasta.iterdir())
+
+
+@pytest.mark.parametrize('arquivo', ['nao_existe.db', 'vazio.db'])
+def test_backup_com_banco_errado_nao_apaga_backups_bons(monkeypatch, tmp_path, backups_bons, arquivo):
+    # Antes, um caminho errado criava um banco vazio, "fazia backup" dele e apagava um backup bom.
+    caminho = tmp_path / arquivo
+    if arquivo == 'vazio.db':
+        sqlite3.connect(caminho).close()
+    monkeypatch.setenv('DATABASE', str(caminho))
+    antes = nomes_em(backups_bons)
+
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, 'backup.py', str(backups_bons), '3')
+
+    assert str(caminho) in str(saida.value.code)
+    assert nomes_em(backups_bons) == antes
+    assert caminho.exists() == (arquivo == 'vazio.db')  # não cria arquivo novo
+
+
+@pytest.mark.parametrize('quantidade', ['0', '-1', 'trinta'])
+def test_backup_recusa_quantidade_invalida(monkeypatch, banco, backups_bons, quantidade):
+    antes = nomes_em(backups_bons)
+    with pytest.raises(SystemExit):
+        rodar(monkeypatch, 'backup.py', str(backups_bons), quantidade)
+    assert nomes_em(backups_bons) == antes

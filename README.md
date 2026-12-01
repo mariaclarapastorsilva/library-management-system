@@ -187,6 +187,8 @@ Opções do `config.ini`:
 | `[cliente] senha_manutencao` | Hash da senha que libera o atalho de manutenção (vazio = atalho desligado) |
 | `[cliente] aviso` | Aviso de privacidade (LGPD) mostrado na tela de login (vazio = não mostra) |
 
+O `config.ini` pode ser salvo pelo Bloco de Notas em qualquer codificação (UTF-8, UTF-8 com BOM ou ANSI). Se tiver algum erro, o cliente abre mesmo assim, usa os valores do exemplo no que não conseguiu ler, anota o problema no `cliente.log` e mostra na tela de login um aviso para chamar a CTI.
+
 **Saída de manutenção:** a equipe da CTI pode fechar o cliente em qualquer tela, inclusive com o bloqueio ativo, apertando **Ctrl+Shift+F12** e digitando a senha de manutenção. Se houver sessão aberta, ela é encerrada antes. Para definir a senha, rode `python cliente.py --gerar-senha` e cole a linha gerada no `config.ini`. Só o hash fica gravado, nunca a senha. Tentativas com senha errada ficam anotadas no `cliente.log`.
 
 Para o cliente abrir sozinho no logon do Windows, rode `instalar_inicio_automatico.bat` (ou `instalar_inicio_automatico.bat todos`, como administrador, para todas as contas).

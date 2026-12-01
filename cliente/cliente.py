@@ -76,14 +76,45 @@ def conferir_senha(senha, guardado):
     return hmac.compare_digest(resumo.hex(), esperado)
 
 
+def _ler_ini(cfg, caminho, problemas):
+    """Lê um .ini sem nunca impedir o cliente de abrir: o que der errado vai para `problemas`."""
+    if not os.path.exists(caminho):
+        return
+    # O Bloco de Notas salva em UTF-8, "UTF-8 com BOM" ou ANSI (cp1252), conforme a versão.
+    for codificacao in ('utf-8-sig', 'cp1252'):
+        try:
+            with open(caminho, encoding=codificacao) as f:
+                cfg.read_file(f)
+            return
+        except UnicodeDecodeError:
+            continue
+        except configparser.Error as e:
+            # As linhas válidas anteriores ao erro continuam valendo.
+            problemas.append(f'{os.path.basename(caminho)}: {e.message.splitlines()[0]}')
+            return
+
+
 def carregar_config():
-    cfg = configparser.ConfigParser()
+    # strict=False: chave ou seção repetida vale a última, em vez de ser um erro.
+    cfg = configparser.ConfigParser(strict=False)
+    problemas = []
     # O exemplo (versionado) dá os padrões; o config.ini da máquina (fora do git) sobrescreve.
-    cfg.read([ARQ_CONFIG_EXEMPLO, ARQ_CONFIG], encoding='utf-8')
+    for caminho in (ARQ_CONFIG_EXEMPLO, ARQ_CONFIG):
+        _ler_ini(cfg, caminho, problemas)
+    try:
+        timeout = cfg.getfloat('servidor', 'timeout', fallback=5)
+        if timeout <= 0:
+            raise ValueError
+    except ValueError:
+        problemas.append(f'timeout inválido ({cfg.get("servidor", "timeout")!r}); usando 5 segundos')
+        timeout = 5
+    for problema in problemas:
+        log(f'problema na configuração: {problema}')
     return {
+        'problemas': problemas,
         'url': cfg.get('servidor', 'url', fallback='http://127.0.0.1:5000').rstrip('/'),
         'token': cfg.get('servidor', 'token', fallback='').strip(),
-        'timeout': cfg.getfloat('servidor', 'timeout', fallback=5),
+        'timeout': timeout,
         'maquina': cfg.get('maquina', 'id', fallback='').strip() or socket.gethostname(),
         'bloqueio': cfg.get('cliente', 'bloqueio', fallback='nao').strip().lower()
                     in ('sim', 's', 'yes', 'true', '1'),
@@ -342,6 +373,9 @@ class Cliente:
         if self.config['aviso']:
             tk.Label(quadro, text=self.config['aviso'], wraplength=440, justify='center',
                      fg='#555', font=('Segoe UI', 9)).grid(row=7, column=0, columnspan=2, pady=(15, 0))
+        if self.config.get('problemas'):
+            tk.Label(quadro, text='Configuração deste computador com problema (ver cliente.log). Avise a CTI.',
+                     fg='#b00020', font=('Segoe UI', 9)).grid(row=8, column=0, columnspan=2, pady=(10, 0))
 
         self.root.bind('<Return>', lambda _e: self.entrar())
         self.campos['nome'].focus_set()

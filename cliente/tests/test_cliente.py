@@ -171,3 +171,43 @@ def test_api_erro_interno_do_servidor_vira_erro_de_rede(servidor_http):
     servidor_http['status'] = 500
     with pytest.raises(C.ErroRede):
         C.Api(servidor_http['url'], '', 2).enviar('/api/login', {})
+
+
+@pytest.mark.parametrize('codificacao', ['utf-8', 'utf-8-sig', 'cp1252'])
+def test_config_salva_pelo_bloco_de_notas_em_qualquer_codificacao(codificacao):
+    # O Bloco de Notas salva em UTF-8, "UTF-8 com BOM" ou ANSI, dependendo da versão e da escolha.
+    with open(C.ARQ_CONFIG, 'w', encoding=codificacao) as f:
+        f.write('[maquina]\nid = BIB-MÁQUINA-01\n')
+    cfg = C.carregar_config()
+    assert cfg['maquina'] == 'BIB-MÁQUINA-01'
+    assert cfg['problemas'] == []
+
+
+@pytest.mark.parametrize('conteudo', [
+    'url = http://10.0.0.5:5000\n',                          # sem [servidor]
+    '[servidor]\nesta linha nao tem sinal de igual\n',
+])
+def test_config_ilegivel_nao_impede_o_cliente_de_abrir(conteudo):
+    with open(C.ARQ_CONFIG, 'w', encoding='utf-8') as f:
+        f.write(conteudo)
+    cfg = C.carregar_config()
+    assert cfg['url'].startswith('http://')
+    assert cfg['problemas']
+    with open(C.ARQ_LOG, encoding='utf-8') as f:
+        assert 'config.ini' in f.read()
+
+
+def test_config_com_chave_ou_secao_repetida_usa_a_ultima():
+    with open(C.ARQ_CONFIG, 'w', encoding='utf-8') as f:
+        f.write('[servidor]\nurl = http://a:5000\nurl = http://b:5000\n[servidor]\ntoken = t\n')
+    cfg = C.carregar_config()
+    assert (cfg['url'], cfg['token'], cfg['problemas']) == ('http://b:5000', 't', [])
+
+
+@pytest.mark.parametrize('valor', ['cinco', '0', '-3'])
+def test_timeout_invalido_usa_o_padrao(valor):
+    with open(C.ARQ_CONFIG, 'w', encoding='utf-8') as f:
+        f.write(f'[servidor]\ntimeout = {valor}\n')
+    cfg = C.carregar_config()
+    assert cfg['timeout'] == 5
+    assert any('timeout' in p for p in cfg['problemas'])

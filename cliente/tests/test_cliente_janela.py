@@ -330,3 +330,13 @@ def test_gerar_senha_de_manutencao(monkeypatch, capsys):
 ])
 def test_gerar_senha_recusa_senha_invalida(monkeypatch, senhas, mensagem):
     assert mensagem in rodar_gerar_senha(monkeypatch, *senhas)
+
+
+def test_problema_na_configuracao_aparece_na_tela_de_login(abrir, raiz):
+    abrir(problemas=['config.ini: arquivo sem seções'])
+    assert any('Avise a CTI' in t for t in textos(raiz))
+
+
+def test_sem_problemas_nao_mostra_aviso_de_configuracao(abrir, raiz):
+    abrir(problemas=[])
+    assert not any('Avise a CTI' in t for t in textos(raiz))

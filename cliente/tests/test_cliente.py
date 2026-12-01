@@ -211,3 +211,32 @@ def test_timeout_invalido_usa_o_padrao(valor):
     cfg = C.carregar_config()
     assert cfg['timeout'] == 5
     assert any('timeout' in p for p in cfg['problemas'])
+
+
+@pytest.fixture
+def pasta_sem_gravacao(tmp_path):
+    """Um arquivo no lugar da pasta: qualquer gravação 'dentro' dele falha, como sem permissão."""
+    caminho = tmp_path / 'sem_permissao'
+    caminho.write_text('')
+    return str(caminho)
+
+
+def test_pasta_de_dados_usa_a_do_programa_quando_da_para_gravar(tmp_path):
+    reserva = tmp_path / 'reserva'
+    assert C.pasta_de_dados(str(tmp_path), str(reserva)) == str(tmp_path)
+    assert not list(tmp_path.glob('.teste_gravacao_*'))
+    assert not reserva.exists()
+
+
+def test_pasta_de_dados_usa_a_reserva_quando_nao_da_para_gravar(tmp_path, pasta_sem_gravacao):
+    reserva = str(tmp_path / 'AppData' / 'ControleDeUso')
+    assert C.pasta_de_dados(pasta_sem_gravacao, reserva) == reserva
+    C.usar_pasta_de_dados(reserva)
+    C.Fila(ApiFalsa()).adicionar('/api/login', {'maquina': 'PC'})
+    C.log('teste')
+    assert sorted(p.name for p in (tmp_path / 'AppData' / 'ControleDeUso').iterdir()) == ['cliente.log', 'fila.json']
+
+
+def test_falha_ao_gravar_o_log_nao_derruba_o_cliente(monkeypatch, pasta_sem_gravacao):
+    monkeypatch.setattr(C, 'ARQ_LOG', pasta_sem_gravacao + '/cliente.log')
+    C.log('nada acontece')

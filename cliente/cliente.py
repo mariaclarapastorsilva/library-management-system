@@ -37,8 +37,37 @@ def agora():
 
 
 def log(mensagem):
-    with open(ARQ_LOG, 'a', encoding='utf-8') as f:
-        f.write(f'{agora()} {mensagem}\n')
+    try:
+        with open(ARQ_LOG, 'a', encoding='utf-8') as f:
+            f.write(f'{agora()} {mensagem}\n')
+    except OSError:
+        pass  # sem log, mas o cliente continua funcionando
+
+
+def pasta_de_dados(*candidatas):
+    """Primeira pasta em que dá para gravar a fila, a sessão e o log.
+
+    A pasta do programa pode não aceitar gravação pela conta dos alunos (ex.: instalado
+    para todas as contas); nesse caso os dados vão para uma pasta do próprio usuário.
+    """
+    for pasta in candidatas:
+        teste = os.path.join(pasta, f'.teste_gravacao_{os.getpid()}')
+        try:
+            os.makedirs(pasta, exist_ok=True)
+            with open(teste, 'w'):
+                pass
+            os.remove(teste)
+            return pasta
+        except OSError:
+            continue
+    return candidatas[0]
+
+
+def usar_pasta_de_dados(pasta):
+    global ARQ_FILA, ARQ_SESSAO, ARQ_LOG
+    ARQ_FILA = os.path.join(pasta, 'fila.json')
+    ARQ_SESSAO = os.path.join(pasta, 'sessao.json')
+    ARQ_LOG = os.path.join(pasta, 'cliente.log')
 
 
 def ler_json(caminho, padrao):
@@ -438,6 +467,12 @@ if __name__ == '__main__':
         print('\nCole esta linha na seção [cliente] do config.ini:\n')
         print(f'senha_manutencao = {gerar_hash_senha(senha)}')
         sys.exit()
+
+    dados = pasta_de_dados(PASTA, os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'),
+                                               'ControleDeUso'))
+    usar_pasta_de_dados(dados)
+    if dados != PASTA:
+        log(f'{PASTA} não aceita gravação; fila, sessão e log ficam em {dados}')
 
     raiz = tk.Tk()
     if ja_esta_aberto():

@@ -52,7 +52,10 @@ if __name__ == '__main__':
     if opcoes.meses < 1:
         args.error('--meses precisa ser pelo menos 1')
 
-    con = conectar(os.environ.get('DATABASE', CAMINHO_PADRAO))
+    caminho = os.environ.get('DATABASE', CAMINHO_PADRAO)
+    if not os.path.isfile(caminho):  # sem isso, o sqlite criaria um banco vazio nesse caminho
+        args.exit(1, f'Banco não encontrado: {caminho}. Nada foi alterado.\n')
+    con = conectar(caminho)
     try:
         limpar(con, opcoes.meses, opcoes.confirmar)
     finally:

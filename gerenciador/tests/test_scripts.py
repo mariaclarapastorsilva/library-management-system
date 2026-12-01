@@ -164,3 +164,13 @@ def test_backup_recusa_quantidade_invalida(monkeypatch, banco, backups_bons, qua
     with pytest.raises(SystemExit):
         rodar(monkeypatch, 'backup.py', str(backups_bons), quantidade)
     assert nomes_em(backups_bons) == antes
+
+
+def test_limpar_registros_com_banco_inexistente(monkeypatch, tmp_path, capsys):
+    caminho = tmp_path / 'nao_existe.db'
+    monkeypatch.setenv('DATABASE', str(caminho))
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, 'limpar_registros.py', '--meses', '12')
+    assert saida.value.code == 1
+    assert 'Banco não encontrado' in capsys.readouterr().err
+    assert not caminho.exists()

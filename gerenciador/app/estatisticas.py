@@ -12,6 +12,10 @@ DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 MINUTOS = "(julianday(s.saida) - julianday(s.entrada)) * 1440"
 
 
+# Um gráfico tem uma barra por dia; sem limite, um ano digitado errado (ex.: 9999) trava a página.
+PERIODO_MAXIMO_DIAS = 731
+
+
 def _data(texto, padrao):
     try:
         return datetime.strptime(texto, '%Y-%m-%d').date()
@@ -19,14 +23,22 @@ def _data(texto, padrao):
         return padrao
 
 
+def _dias_antes(dia, dias):
+    try:
+        return dia - timedelta(days=dias)
+    except OverflowError:  # antes do ano 1
+        return date.min
+
+
 @bp.route('/')
 @login_obrigatorio
 def pagina():
     hoje = date.today()
     fim = _data(request.args.get('fim'), hoje)
-    inicio = _data(request.args.get('inicio'), fim - timedelta(days=29))
+    inicio = _data(request.args.get('inicio'), _dias_antes(fim, 29))
     if inicio > fim:
         inicio, fim = fim, inicio
+    inicio = max(inicio, _dias_antes(fim, PERIODO_MAXIMO_DIAS - 1))
     periodo = (f'{inicio} 00:00:00', f'{fim} 23:59:59')
     onde = 'WHERE s.entrada BETWEEN ? AND ?'
     db = get_db()

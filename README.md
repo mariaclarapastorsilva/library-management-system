@@ -45,7 +45,7 @@ Instalado no servidor principal da CTI. É responsável por:
 - [x] Histórico de acessos com filtros (data, curso, prontuário/nome, máquina)
 - [x] Relatório com nome, curso, prontuário, máquina, entrada, saída e duração
 - [x] Exportar relatório em PDF / CSV / Excel
-- [x] Estatísticas de uso: sessões por dia, horários de pico, dia da semana, máquinas e cursos
+- [x] Estatísticas de uso: sessões por dia, horários de pico, dia da semana, máquinas e cursos (períodos de até 2 anos)
 - [x] Backup do banco de dados
 - [x] Limpeza de registros antigos: apaga por completo o que passar do prazo de guarda (LGPD)
 

@@ -55,3 +55,28 @@ def test_gerador_da_demonstracao(tmp_path):
         assert con.execute("SELECT COUNT(*) FROM sessoes WHERE strftime('%w', entrada) = '0'").fetchone()[0] == 0
     finally:
         con.close()
+
+
+def datas_do_filtro(html):
+    return (re.search(r'name="inicio" value="([^"]+)"', html).group(1),
+            re.search(r'name="fim" value="([^"]+)"', html).group(1))
+
+
+def test_datas_invertidas_sao_trocadas(admin):
+    html = admin.get('/painel/estatisticas/?inicio=2026-02-01&fim=2026-01-01').get_data(as_text=True)
+    assert datas_do_filtro(html) == ('2026-01-01', '2026-02-01')
+
+
+def test_periodo_e_limitado_a_dois_anos(admin):
+    html = admin.get('/painel/estatisticas/?inicio=2000-01-01&fim=2026-01-31').get_data(as_text=True)
+    assert datas_do_filtro(html) == ('2024-02-01', '2026-01-31')
+
+
+def test_ano_9999_nao_trava_a_pagina(admin):
+    # Sem o limite, "hoje até 9999" montava quase 3 milhões de dias (cerca de 10 s).
+    html = admin.get('/painel/estatisticas/?inicio=9999-12-31').get_data(as_text=True)
+    assert datas_do_filtro(html) == ('9997-12-31', '9999-12-31')
+
+
+def test_data_no_ano_1_nao_quebra_a_pagina(admin):
+    assert admin.get('/painel/estatisticas/?fim=0001-01-10').status_code == 200

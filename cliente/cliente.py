@@ -166,7 +166,9 @@ class Api:
         cabecalhos = {'Content-Type': 'application/json'}
         if self.token:
             cabecalhos['X-Token'] = self.token
-        req = urllib.request.Request(self.url + caminho, data=json.dumps(dados).encode(),
+        # enviado_em deixa o servidor corrigir o horário se o relógio desta máquina estiver errado.
+        corpo = {**dados, 'enviado_em': agora()}
+        req = urllib.request.Request(self.url + caminho, data=json.dumps(corpo).encode(),
                                      headers=cabecalhos, method='POST')
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:

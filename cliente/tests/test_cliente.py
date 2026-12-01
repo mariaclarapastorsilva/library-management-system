@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 
 import pytest
 
@@ -150,7 +151,10 @@ def test_api_envia_token_e_le_a_resposta(servidor_http):
     servidor_http['status'], servidor_http['corpo'] = 201, b'{"ok": true}'
     api = C.Api(servidor_http['url'], 'segredo', 2)
     assert api.enviar('/api/login', {'nome': 'Ana'}) == (201, {'ok': True})
-    assert servidor_http['recebido'] == ('/api/login', 'segredo', {'nome': 'Ana'})
+    caminho, token, corpo = servidor_http['recebido']
+    assert (caminho, token, corpo['nome']) == ('/api/login', 'segredo', 'Ana')
+    enviado_em = datetime.strptime(corpo['enviado_em'], C.FORMATO_DATA)
+    assert abs((datetime.now() - enviado_em).total_seconds()) < 5  # relógio desta máquina no envio
 
 
 def test_api_sem_token_nao_manda_o_cabecalho(servidor_http):

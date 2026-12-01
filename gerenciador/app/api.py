@@ -1,5 +1,6 @@
 """API usada pelos clientes das máquinas."""
-from datetime import datetime
+import hmac
+from datetime import datetime, timedelta
 
 from flask import Blueprint, current_app, jsonify, request
 
@@ -7,11 +8,14 @@ from .db import FORMATO_DATA, agora, get_db
 
 bp = Blueprint('api', __name__, url_prefix='/api')
 
+# Diferença de relógio até a qual o horário do cliente é aceito como veio.
+TOLERANCIA_RELOGIO = timedelta(minutes=2)
+
 
 @bp.before_request
 def verificar_token():
     token = current_app.config['API_TOKEN']
-    if token and request.headers.get('X-Token') != token:
+    if token and not hmac.compare_digest(request.headers.get('X-Token', '').encode(), token.encode()):
         return jsonify(erro='token inválido'), 401
 
 
@@ -25,17 +29,36 @@ def _campos(dados, *nomes):
     return {n: str(dados.get(n) or '').strip() for n in nomes}
 
 
-def _horario(valor):
-    """Horário enviado pelo cliente (eventos da fila offline) ou o horário atual.
-
-    Retorna None se o valor vier num formato inválido.
-    """
-    if not valor:
-        return agora()
+def _ler_horario(valor):
     try:
-        return datetime.strptime(str(valor), FORMATO_DATA).strftime(FORMATO_DATA)
+        return datetime.strptime(str(valor), FORMATO_DATA)
     except ValueError:
         return None
+
+
+def _horario(dados):
+    """Horário do evento, já no relógio do servidor; None se vier num formato inválido.
+
+    O cliente manda o horário do evento (que pode ser antigo, se veio da fila offline) e
+    `enviado_em`, o relógio dele no momento do envio. Se esse relógio estiver adiantado
+    ou atrasado (ex.: bateria da placa-mãe fraca), o evento é corrigido pela diferença.
+    Nenhum evento fica no futuro.
+    """
+    servidor = _ler_horario(agora())
+    if not dados.get('horario'):
+        return agora()
+    horario = _ler_horario(dados['horario'])
+    if horario is None:
+        return None
+    relogio_cliente = _ler_horario(dados.get('enviado_em'))
+    if relogio_cliente is not None:
+        diferenca = servidor - relogio_cliente
+        if abs(diferenca) > TOLERANCIA_RELOGIO:
+            try:
+                horario += diferenca
+            except OverflowError:
+                return None
+    return min(horario, servidor).strftime(FORMATO_DATA)
 
 
 @bp.post('/login')
@@ -45,7 +68,7 @@ def login():
     faltando = [n for n, v in campos.items() if not v]
     if faltando:
         return jsonify(erro='campos obrigatórios: ' + ', '.join(faltando)), 400
-    entrada = _horario(dados.get('horario'))
+    entrada = _horario(dados)
     if entrada is None:
         return jsonify(erro='horario deve estar no formato AAAA-MM-DD HH:MM:SS'), 400
 
@@ -85,7 +108,7 @@ def logout():
     maquina = _campos(dados, 'maquina')['maquina']
     if not maquina:
         return jsonify(erro='campo obrigatório: maquina'), 400
-    saida = _horario(dados.get('horario'))
+    saida = _horario(dados)
     if saida is None:
         return jsonify(erro='horario deve estar no formato AAAA-MM-DD HH:MM:SS'), 400
 

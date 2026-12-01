@@ -1,3 +1,5 @@
+import pytest
+
 from conftest import api_login, api_logout
 
 
@@ -89,3 +91,41 @@ def test_corpo_que_nao_e_objeto_json_e_recusado(client):
 def test_logout_recusa_horario_invalido(client):
     api_login(client)
     assert api_logout(client, horario='ontem').status_code == 400
+
+
+@pytest.fixture
+def relogio_do_servidor(monkeypatch):
+    monkeypatch.setattr('app.api.agora', lambda: '2026-03-10 14:00:00')
+
+
+def entrada_registrada(db):
+    return db.execute('SELECT entrada FROM sessoes ORDER BY id DESC').fetchone()[0]
+
+
+def test_relogio_atrasado_do_cliente_e_corrigido(client, db, relogio_do_servidor):
+    # Bateria da placa-mãe fraca: a máquina acha que está em 2000.
+    api_login(client, horario='2000-01-01 08:00:00', enviado_em='2000-01-01 08:00:00')
+    assert entrada_registrada(db) == '2026-03-10 14:00:00'
+
+
+def test_evento_da_fila_com_relogio_errado_mantem_o_intervalo(client, db, relogio_do_servidor):
+    # Login feito offline 3 horas antes do envio, numa máquina com o relógio 1 dia adiantado.
+    api_login(client, horario='2026-03-11 11:00:00', enviado_em='2026-03-11 14:00:00')
+    api_logout(client, horario='2026-03-11 12:30:00', enviado_em='2026-03-11 14:00:00')
+    sessao = db.execute('SELECT entrada, saida FROM sessoes').fetchone()
+    assert tuple(sessao) == ('2026-03-10 11:00:00', '2026-03-10 12:30:00')
+
+
+def test_pequena_diferenca_de_relogio_e_ignorada(client, db, relogio_do_servidor):
+    api_login(client, horario='2026-03-10 13:59:00', enviado_em='2026-03-10 14:01:00')
+    assert entrada_registrada(db) == '2026-03-10 13:59:00'
+
+
+def test_horario_no_futuro_vira_o_horario_do_servidor(client, db, relogio_do_servidor):
+    # Cliente antigo, que não manda enviado_em, com o relógio adiantado.
+    api_login(client, horario='2030-06-01 08:00:00')
+    assert entrada_registrada(db) == '2026-03-10 14:00:00'
+
+
+def test_correcao_que_sairia_do_calendario_e_recusada(client, relogio_do_servidor):
+    assert api_login(client, horario='0001-01-01 00:00:00', enviado_em='9999-12-31 00:00:00').status_code == 400

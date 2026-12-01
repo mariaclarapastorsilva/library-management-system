@@ -245,6 +245,7 @@ Os testes usam bancos e arquivos temporários: não mexem no banco real nem na f
 - **Fila local (`fila.json`)**: login e logout são gravados primeiro no disco e só saem da fila quando o servidor responde. Com o servidor fora do ar, a máquina continua utilizável e os eventos são reenviados a cada minuto.
 - **Desligamento**: o cliente registra o logout quando o Windows avisa que vai desligar. Enquanto há sessão aberta, ele também grava um "sinal de vida" por minuto em `sessao.json`. Se a máquina cair sem logout (ex.: queda de energia), a saída é registrada com o horário do último sinal na próxima vez que o cliente abrir.
 - **Eventos recusados** pelo servidor (ex.: máquina desativada) são descartados e anotados em `cliente.log`.
+- **Relógio errado na máquina** (ex.: bateria da placa-mãe fraca): o cliente envia também o horário do próprio relógio no momento do envio, e o servidor corrige os horários pela diferença quando ela passa de 2 minutos, inclusive nos eventos da fila. Nenhum registro fica com horário no futuro.
 
 ### Limites do bloqueio de tela
 

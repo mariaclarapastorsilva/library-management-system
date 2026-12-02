@@ -2,6 +2,7 @@
 import os
 import runpy
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 from werkzeug.security import check_password_hash
@@ -208,3 +209,67 @@ def test_servir_com_token_e_porta_configurados(monkeypatch, servir, capsys):
     assert (chamado['host'], chamado['port']) == ('127.0.0.1', 8080)
     assert chamado['app'].config['API_TOKEN'] == 'segredo'
     assert 'API_TOKEN não definido' not in capsys.readouterr().out
+
+
+# --- demo.py ---
+
+@pytest.fixture
+def pasta_demo(monkeypatch, tmp_path):
+    """Faz o demo.py usar uma pasta temporária e não abrir o servidor de verdade."""
+    import flask
+
+    import app.db as modulo_db
+    monkeypatch.setattr(modulo_db, 'BASE', str(tmp_path))
+    monkeypatch.setattr(modulo_db, 'CAMINHO_PADRAO', str(tmp_path / 'database' / 'biblioteca.db'))
+    monkeypatch.setenv('SECRET_KEY', 'teste')
+    aberto = {}
+    monkeypatch.setattr(flask.Flask, 'run', lambda app, **opcoes: aberto.update(app=app, **opcoes))
+
+    real = tmp_path / 'database' / 'biblioteca.db'
+    criar_banco(str(real))
+    con = conectar(str(real))
+    con.execute("INSERT INTO usuarios (prontuario, nome, curso) VALUES ('JC1', 'Aluna Real', 'Info')")
+    con.commit()
+    con.close()
+    return SimpleNamespace(demo=tmp_path / 'database' / 'demo.db', real=real, aberto=aberto)
+
+
+def conteudo(caminho):
+    return caminho.read_bytes()
+
+
+def total_sessoes(caminho):
+    con = conectar(str(caminho))
+    try:
+        return con.execute('SELECT COUNT(*) FROM sessoes').fetchone()[0]
+    finally:
+        con.close()
+
+
+def test_demo_cria_dados_ficticios_sem_tocar_no_banco_real(monkeypatch, pasta_demo, capsys):
+    antes = conteudo(pasta_demo.real)
+    rodar(monkeypatch, 'demo.py')
+    saida = capsys.readouterr().out
+    assert 'Gerando dados fictícios' in saida and 'demo1234' in saida
+    assert total_sessoes(pasta_demo.demo) > 0
+    assert (pasta_demo.aberto['host'], pasta_demo.aberto['port']) == ('127.0.0.1', 5001)
+    assert pasta_demo.aberto['app'].config['DATABASE'] == str(pasta_demo.demo)
+    assert conteudo(pasta_demo.real) == antes
+
+
+def test_demo_reaproveita_os_dados_e_recriar_gera_de_novo(monkeypatch, pasta_demo, capsys):
+    rodar(monkeypatch, 'demo.py')
+    con = conectar(str(pasta_demo.demo))
+    con.execute('DELETE FROM sessoes')
+    con.commit()
+    con.close()
+    capsys.readouterr()
+
+    rodar(monkeypatch, 'demo.py')
+    assert 'Gerando' not in capsys.readouterr().out
+    assert total_sessoes(pasta_demo.demo) == 0  # sem --recriar, mantém o que está lá
+
+    antes = conteudo(pasta_demo.real)
+    rodar(monkeypatch, 'demo.py', '--recriar')
+    assert total_sessoes(pasta_demo.demo) > 0
+    assert conteudo(pasta_demo.real) == antes

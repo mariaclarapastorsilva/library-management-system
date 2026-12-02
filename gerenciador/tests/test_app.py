@@ -52,3 +52,31 @@ def test_sair_do_painel(admin):
     r = admin.post('/painel/sair')
     assert r.headers['Location'] == '/painel/login'
     assert admin.get('/painel/').status_code == 302
+
+
+def test_cabecalhos_de_seguranca(client):
+    r = client.get('/painel/login')
+    assert r.headers['X-Frame-Options'] == 'DENY'
+    assert "frame-ancestors 'none'" in r.headers['Content-Security-Policy']
+    assert r.headers['X-Content-Type-Options'] == 'nosniff'
+    assert r.headers['Referrer-Policy'] == 'same-origin'
+
+
+def test_formulario_vindo_de_outro_site_e_recusado(admin, db):
+    r = admin.post('/painel/maquinas', data={'identificador': 'PC-FALSO'},
+                   headers={'Origin': 'http://site-malicioso.example'})
+    assert r.status_code == 403
+    assert db.execute('SELECT COUNT(*) FROM maquinas').fetchone()[0] == 0
+
+
+def test_formulario_do_proprio_painel_e_aceito(admin, db):
+    r = admin.post('/painel/maquinas', data={'identificador': 'PC-01'}, headers={'Origin': 'http://localhost'})
+    assert r.status_code == 302
+    assert db.execute('SELECT COUNT(*) FROM maquinas').fetchone()[0] == 1
+
+
+def test_api_nao_depende_da_origem(client):
+    # Os clientes das máquinas não são navegadores; a API tem o token como proteção.
+    r = client.post('/api/login', json={'prontuario': 'JC1', 'nome': 'A', 'curso': 'B', 'maquina': 'C'},
+                    headers={'Origin': 'http://outro.example'})
+    assert r.status_code == 201

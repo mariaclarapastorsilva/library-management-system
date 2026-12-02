@@ -1,7 +1,7 @@
 import os
 import secrets
 
-from flask import Flask, redirect, url_for
+from flask import Flask, abort, redirect, request, url_for
 
 from . import db
 
@@ -52,5 +52,23 @@ def create_app(config=None):
     @app.route('/')
     def inicio():
         return redirect(url_for('painel.ativas'))
+
+    @app.before_request
+    def recusar_formulario_de_outro_site():
+        # Reforço além do cookie SameSite=Lax: o navegador informa de onde veio o envio.
+        # A API fica de fora, porque os clientes das máquinas não são navegadores.
+        origem = request.headers.get('Origin')
+        if (request.method == 'POST' and request.path.startswith('/painel/')
+                and origem is not None and origem != request.host_url.rstrip('/')):
+            abort(403)
+
+    @app.after_request
+    def cabecalhos_de_seguranca(resposta):
+        # O painel não pode ser embutido em página de outro site (clickjacking).
+        resposta.headers.setdefault('X-Frame-Options', 'DENY')
+        resposta.headers.setdefault('Content-Security-Policy', "frame-ancestors 'none'")
+        resposta.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        resposta.headers.setdefault('Referrer-Policy', 'same-origin')
+        return resposta
 
     return app

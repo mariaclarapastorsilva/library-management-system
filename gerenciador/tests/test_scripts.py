@@ -174,3 +174,37 @@ def test_limpar_registros_com_banco_inexistente(monkeypatch, tmp_path, capsys):
     assert saida.value.code == 1
     assert 'Banco não encontrado' in capsys.readouterr().err
     assert not caminho.exists()
+
+
+# --- servir.py ---
+
+@pytest.fixture
+def servir(monkeypatch, banco):
+    """Roda servir.py sem abrir o servidor de verdade; devolve os argumentos do serve()."""
+    monkeypatch.setenv('SECRET_KEY', 'teste')
+    chamado = {}
+    monkeypatch.setattr('waitress.serve', lambda app, **opcoes: chamado.update(app=app, **opcoes))
+
+    def _servir():
+        rodar(monkeypatch, 'servir.py')
+        return chamado
+    return _servir
+
+
+def test_servir_mostra_o_banco_e_avisa_sem_token(monkeypatch, servir, banco, capsys):
+    monkeypatch.delenv('API_TOKEN', raising=False)
+    chamado = servir()
+    saida = capsys.readouterr().out
+    assert (chamado['host'], chamado['port'], chamado['threads']) == ('0.0.0.0', 5000, 8)
+    assert f'Banco de dados: {os.path.abspath(banco)}' in saida
+    assert 'API_TOKEN não definido' in saida
+
+
+def test_servir_com_token_e_porta_configurados(monkeypatch, servir, capsys):
+    monkeypatch.setenv('API_TOKEN', 'segredo')
+    monkeypatch.setenv('HOST', '127.0.0.1')
+    monkeypatch.setenv('PORT', '8080')
+    chamado = servir()
+    assert (chamado['host'], chamado['port']) == ('127.0.0.1', 8080)
+    assert chamado['app'].config['API_TOKEN'] == 'segredo'
+    assert 'API_TOKEN não definido' not in capsys.readouterr().out

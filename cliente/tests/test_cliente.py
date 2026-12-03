@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import datetime
 
 import pytest
@@ -244,3 +245,15 @@ def test_pasta_de_dados_usa_a_reserva_quando_nao_da_para_gravar(tmp_path, pasta_
 def test_falha_ao_gravar_o_log_nao_derruba_o_cliente(monkeypatch, pasta_sem_gravacao):
     monkeypatch.setattr(C, 'ARQ_LOG', pasta_sem_gravacao + '/cliente.log')
     C.log('nada acontece')
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='a trava usa um recurso do Windows')
+def test_segunda_copia_do_cliente_e_detectada(monkeypatch):
+    # Nome único: não colide com um cliente de verdade aberto nesta máquina.
+    monkeypatch.setattr(C, 'NOME_TRAVA_INSTANCIA', f'Local\\TesteControleDeUso{os.getpid()}')
+    assert C.ja_esta_aberto() is False  # primeira cópia cria a trava
+    primeira = C._TRAVA_INSTANCIA
+    assert C.ja_esta_aberto() is True   # a segunda encontra a trava já criada
+    import ctypes
+    for handle in (primeira, C._TRAVA_INSTANCIA):
+        ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(handle))

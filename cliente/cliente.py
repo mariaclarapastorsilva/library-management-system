@@ -30,6 +30,8 @@ ARQ_SESSAO = os.path.join(PASTA, 'sessao.json')
 ARQ_LOG = os.path.join(PASTA, 'cliente.log')
 FORMATO_DATA = '%Y-%m-%d %H:%M:%S'
 INTERVALO_SINAL_MS = 60_000
+# Trava do Windows que impede duas cópias do cliente na mesma máquina.
+NOME_TRAVA_INSTANCIA = 'Global\\ControleDeUsoBiblioteca'
 
 
 def agora():
@@ -454,7 +456,7 @@ def ja_esta_aberto():
     kernel32.CreateMutexW.restype = ctypes.c_void_p
     # O handle precisa continuar aberto enquanto o programa roda.
     global _TRAVA_INSTANCIA
-    _TRAVA_INSTANCIA = kernel32.CreateMutexW(None, False, 'Global\\ControleDeUsoBiblioteca')
+    _TRAVA_INSTANCIA = kernel32.CreateMutexW(None, False, NOME_TRAVA_INSTANCIA)
     # 183 = já existe; 5 = existe, criado por outra conta do Windows.
     return ctypes.get_last_error() in (183, 5)
 

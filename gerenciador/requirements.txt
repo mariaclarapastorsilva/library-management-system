@@ -1,5 +1,7 @@
 # O teto (<) evita que uma reinstalação traga uma versão principal nova sem testar.
 flask>=3.0,<4
 openpyxl>=3.1,<4
-reportlab>=4.0,<6
+# A reportlab 5 exige Python 3.10, mas não declara isso: no 3.9 ela instala e quebra o PDF.
+reportlab>=4.0,<5; python_version < "3.10"
+reportlab>=4.0,<6; python_version >= "3.10"
 waitress>=3.0,<4

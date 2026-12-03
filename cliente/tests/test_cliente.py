@@ -242,6 +242,31 @@ def test_pasta_de_dados_usa_a_reserva_quando_nao_da_para_gravar(tmp_path, pasta_
     assert sorted(p.name for p in (tmp_path / 'AppData' / 'ControleDeUso').iterdir()) == ['cliente.log', 'fila.json']
 
 
+def test_pasta_de_dados_sem_nenhuma_gravavel_fica_com_a_do_programa(pasta_sem_gravacao):
+    # O cliente abre mesmo assim: a fila fica na memória e o log é ignorado (testes abaixo).
+    assert C.pasta_de_dados(pasta_sem_gravacao, pasta_sem_gravacao + '/reserva') == pasta_sem_gravacao
+
+
+def test_fila_sem_poder_gravar_guarda_na_memoria_e_envia(monkeypatch, pasta_sem_gravacao):
+    C.usar_pasta_de_dados(pasta_sem_gravacao)
+    api = ApiFalsa(None, 201, 200)
+    fila = fila_com(api, '/api/login', '/api/logout')
+    assert fila.pendentes() == 2
+    assert fila.enviar() == 2  # servidor fora do ar: continua tudo na memória
+    assert fila.enviar() == 0
+    assert api.enviados == ['/api/login', '/api/logout']
+
+
+def test_fila_volta_para_o_arquivo_quando_a_gravacao_volta_a_funcionar(monkeypatch, tmp_path, pasta_sem_gravacao):
+    arquivo_bom = C.ARQ_FILA
+    monkeypatch.setattr(C, 'ARQ_FILA', pasta_sem_gravacao + '/fila.json')
+    fila = fila_com(ApiFalsa(), '/api/login')
+    monkeypatch.setattr(C, 'ARQ_FILA', arquivo_bom)  # ex.: liberaram espaço no disco
+    fila.adicionar('/api/logout', {'maquina': 'PC'})
+    assert [e['caminho'] for e in C.ler_json(arquivo_bom, [])] == ['/api/login', '/api/logout']
+    assert fila.memoria is None
+
+
 def test_falha_ao_gravar_o_log_nao_derruba_o_cliente(monkeypatch, pasta_sem_gravacao):
     monkeypatch.setattr(C, 'ARQ_LOG', pasta_sem_gravacao + '/cliente.log')
     C.log('nada acontece')

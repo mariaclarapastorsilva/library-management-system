@@ -159,6 +159,36 @@ def test_backup_com_banco_errado_nao_apaga_backups_bons(monkeypatch, tmp_path, b
     assert caminho.exists() == (arquivo == 'vazio.db')  # não cria arquivo novo
 
 
+class DiscoCheio(sqlite3.Connection):
+    def backup(self, *_a, **_k):
+        raise sqlite3.OperationalError('database or disk is full')
+
+
+class CopiaCorrompida(sqlite3.Connection):
+    def execute(self, sql, *args):
+        if sql == 'PRAGMA quick_check':
+            return SimpleNamespace(fetchone=lambda: ('*** in database main ***',))
+        return super().execute(sql, *args)
+
+
+@pytest.mark.parametrize('falha, na_copia', [(DiscoCheio, False), (CopiaCorrompida, True)])
+def test_backup_com_erro_descarta_a_copia_e_mantem_os_antigos(monkeypatch, banco, backups_bons, falha, na_copia):
+    conectar_de_verdade = sqlite3.connect
+
+    def conectar_com_falha(caminho, *args, **kwargs):
+        e_copia = os.path.dirname(caminho) == str(backups_bons)
+        if e_copia == na_copia:
+            kwargs['factory'] = falha
+        return conectar_de_verdade(caminho, *args, **kwargs)
+
+    monkeypatch.setattr(sqlite3, 'connect', conectar_com_falha)
+    antes = nomes_em(backups_bons)
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, 'backup.py', str(backups_bons), '3')
+    assert 'descartada' in saida.value.code
+    assert nomes_em(backups_bons) == antes  # nem cópia pela metade, nem backup antigo apagado
+
+
 @pytest.mark.parametrize('quantidade', ['0', '-1', 'trinta'])
 def test_backup_recusa_quantidade_invalida(monkeypatch, banco, backups_bons, quantidade):
     antes = nomes_em(backups_bons)

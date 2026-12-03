@@ -41,11 +41,15 @@ if __name__ == '__main__':
         try:
             origem.backup(copia)
             ok = copia.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+        except sqlite3.Error as e:  # ex.: disco cheio no meio da cópia
+            print(f'Erro ao copiar: {e}', file=sys.stderr)
+            ok = False
         finally:
             copia.close()
     finally:
         origem.close()
     if not ok:
+        # Uma cópia pela metade não pode ficar na pasta, senão conta como backup na rotação.
         os.remove(arquivo)
         sys.exit('A cópia saiu com erro e foi descartada. Nenhum backup antigo foi apagado.')
     print(f'Backup salvo em {arquivo}')

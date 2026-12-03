@@ -146,6 +146,21 @@ def test_login_com_servidor_no_ar(abrir, servidor, raiz):
     assert fila_salva() == []
 
 
+def test_login_funciona_mesmo_sem_poder_gravar_no_disco(abrir, servidor, raiz, tmp_path, monkeypatch):
+    # Ex.: disco cheio. Com bloqueio, um erro aqui deixaria o aluno preso na tela de login.
+    sem_gravacao = tmp_path / 'arquivo_no_lugar_da_pasta'
+    sem_gravacao.write_text('')
+    C.usar_pasta_de_dados(str(sem_gravacao))
+    servidor.status = None
+    cliente = abrir(bloqueio=True)
+    entrar(cliente)
+    assert cliente.sessao is not None
+    assert 'Ana (JC123)' in textos(raiz)
+    servidor.status = 201
+    cliente.sinal_de_vida()
+    assert servidor.caminhos() == ['/api/login']
+
+
 def test_login_exige_todos_os_campos(abrir, servidor, dialogos):
     cliente = abrir()
     entrar(cliente, curso='')
@@ -271,6 +286,12 @@ def test_desligar_o_computador_registra_logout(abrir, servidor, raiz):
     assert raiz.fechada
 
 
+def test_desligar_sem_sessao_nao_registra_nada(abrir, servidor, raiz):
+    abrir(bloqueio=True).ao_desligar()
+    assert servidor.recebidos == [] and fila_salva() == []
+    assert raiz.fechada
+
+
 # --- saída de manutenção ---
 
 @pytest.fixture
@@ -304,6 +325,53 @@ def test_manutencao_cancelada_nao_faz_nada(com_senha, dialogos, raiz):
     cliente.sair_manutencao()
     assert not raiz.fechada and dialogos.mostrados == []
     assert not cliente.em_manutencao
+
+
+def test_atalho_de_manutencao_repetido_nao_abre_outra_caixa(com_senha, monkeypatch):
+    cliente = com_senha()
+    cliente.em_manutencao = True  # a caixa de senha já está aberta
+    monkeypatch.setattr(C.simpledialog, 'askstring', lambda *a, **k: pytest.fail('abriu outra caixa'))
+    cliente.sair_manutencao()
+
+
+def test_tela_de_bloqueio_espera_a_manutencao_terminar(com_senha, raiz, monkeypatch):
+    cliente = com_senha()
+    agendados = []
+    monkeypatch.setattr(raiz, 'after', lambda ms, funcao: agendados.append((ms, funcao)))
+    cliente.em_manutencao = True
+    cliente.manter_em_primeiro_plano()
+    assert agendados == [(1000, cliente.manter_em_primeiro_plano)]  # não rouba o foco da caixa de senha
+
+
+# --- abrir o programa ---
+
+class RaizFalsa:
+    def __init__(self):
+        self.escondida = self.fechada = False
+
+    def withdraw(self):
+        self.escondida = True
+
+    def destroy(self):
+        self.fechada = True
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='a trava usa um recurso do Windows')
+def test_segunda_copia_avisa_e_fecha_sem_abrir_a_janela(monkeypatch, dialogos):
+    import ctypes
+    kernel32 = SimpleNamespace(CreateMutexW=lambda *_a: 1)
+    monkeypatch.setattr(ctypes, 'WinDLL', lambda *_a, **_k: kernel32)
+    monkeypatch.setattr(ctypes, 'get_last_error', lambda: 183)  # a trava já existe
+    raizes = []
+    monkeypatch.setattr(tk, 'Tk', lambda: raizes.append(RaizFalsa()) or raizes[-1])
+    monkeypatch.setattr('sys.argv', ['cliente.py'])
+
+    runpy.run_path(os.path.join(C.PASTA, 'cliente.py'), run_name='__main__')
+
+    [raiz] = raizes
+    assert raiz.escondida and raiz.fechada
+    [(tipo, mensagem)] = dialogos.mostrados
+    assert tipo == 'showinfo' and 'já está aberto' in mensagem
 
 
 # --- python cliente.py --gerar-senha ---

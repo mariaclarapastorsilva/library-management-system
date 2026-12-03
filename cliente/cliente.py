@@ -192,15 +192,30 @@ class Fila:
     def __init__(self, api):
         self.api = api
         self.trava = threading.Lock()
+        # Cópia em memória enquanto o arquivo não puder ser gravado (ex.: disco cheio):
+        # o aluno continua entrando e saindo, e os eventos ainda podem ser enviados.
+        self.memoria = None
+
+    def _ler(self):
+        return list(self.memoria) if self.memoria is not None else ler_json(ARQ_FILA, [])
+
+    def _gravar(self, eventos):
+        try:
+            gravar_json(ARQ_FILA, eventos)
+            self.memoria = None
+        except OSError as e:
+            if self.memoria is None:
+                log(f'não foi possível gravar a fila ({e}); eventos ficam na memória por enquanto')
+            self.memoria = list(eventos)
 
     def adicionar(self, caminho, dados):
         with self.trava:
-            eventos = ler_json(ARQ_FILA, [])
+            eventos = self._ler()
             eventos.append({'caminho': caminho, 'dados': dados})
-            gravar_json(ARQ_FILA, eventos)
+            self._gravar(eventos)
 
     def pendentes(self):
-        return len(ler_json(ARQ_FILA, []))
+        return len(self._ler())
 
     def enviar(self):
         """Envia os eventos em ordem e para no primeiro erro de rede.
@@ -209,7 +224,7 @@ class Fila:
         porque reenviar não mudaria a resposta. Retorna quantos ficaram na fila.
         """
         with self.trava:
-            eventos = ler_json(ARQ_FILA, [])
+            eventos = self._ler()
             while eventos:
                 evento = eventos[0]
                 try:
@@ -224,7 +239,7 @@ class Fila:
                 if status >= 400:
                     log(f'evento descartado ({status} {corpo.get("erro", "")}): {evento}')
                 eventos.pop(0)
-                gravar_json(ARQ_FILA, eventos)
+                self._gravar(eventos)
             return len(eventos)
 
 
@@ -265,10 +280,18 @@ class Cliente:
             self.envio = threading.Thread(target=self.fila.enviar, daemon=True)
             self.envio.start()
 
+    def salvar_sessao(self):
+        # O arquivo só serve para registrar a saída se o computador desligar sem logout;
+        # não conseguir gravá-lo não pode impedir o aluno de usar a máquina.
+        try:
+            gravar_json(ARQ_SESSAO, self.sessao)
+        except OSError as e:
+            log(f'não foi possível gravar a sessão: {e}')
+
     def sinal_de_vida(self):
         if self.sessao:
             self.sessao['ultimo_sinal'] = agora()
-            gravar_json(ARQ_SESSAO, self.sessao)
+            self.salvar_sessao()
         self.enviar_fila_em_segundo_plano()
         self.atualizar_status()
         self.root.after(INTERVALO_SINAL_MS, self.sinal_de_vida)
@@ -318,7 +341,7 @@ class Cliente:
 
         self.sessao = {'nome': nome, 'prontuario': prontuario, 'curso': curso,
                        'entrada': dados['horario'], 'ultimo_sinal': dados['horario']}
-        gravar_json(ARQ_SESSAO, self.sessao)
+        self.salvar_sessao()
         self.tela_sessao()
 
     def sair(self):

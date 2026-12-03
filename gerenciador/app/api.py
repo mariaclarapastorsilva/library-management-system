@@ -25,8 +25,19 @@ def _dados():
     return dados if isinstance(dados, dict) else {}
 
 
+TAMANHO_MAXIMO = {'prontuario': 30, 'nome': 150, 'curso': 150, 'maquina': 100}
+
+
 def _campos(dados, *nomes):
     return {n: str(dados.get(n) or '').strip() for n in nomes}
+
+
+def _longo_demais(campos):
+    """Mensagem de erro para o primeiro campo acima do tamanho máximo, ou None."""
+    for nome, valor in campos.items():
+        if len(valor) > TAMANHO_MAXIMO[nome]:
+            return f'{nome} muito longo (máximo {TAMANHO_MAXIMO[nome]} caracteres)'
+    return None
 
 
 def _ler_horario(valor):
@@ -68,6 +79,9 @@ def login():
     faltando = [n for n, v in campos.items() if not v]
     if faltando:
         return jsonify(erro='campos obrigatórios: ' + ', '.join(faltando)), 400
+    erro = _longo_demais(campos)
+    if erro:
+        return jsonify(erro=erro), 400
     entrada = _horario(dados)
     if entrada is None:
         return jsonify(erro='horario deve estar no formato AAAA-MM-DD HH:MM:SS'), 400

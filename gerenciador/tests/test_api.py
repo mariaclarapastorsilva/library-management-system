@@ -19,6 +19,21 @@ def test_login_exige_todos_os_campos(client):
         assert campo in r.get_json()['erro']
 
 
+@pytest.mark.parametrize('campo, maximo', [('prontuario', 30), ('nome', 150), ('curso', 150), ('maquina', 100)])
+def test_login_recusa_campo_longo_demais(client, db, campo, maximo):
+    assert api_login(client, **{campo: 'x' * maximo}).status_code == 201  # no limite ainda vale
+    r = api_login(client, **{campo: 'x' * (maximo + 1)})
+    assert r.status_code == 400
+    assert r.get_json()['erro'] == f'{campo} muito longo (máximo {maximo} caracteres)'
+    assert db.execute('SELECT COUNT(*) FROM sessoes').fetchone()[0] == 1
+
+
+def test_requisicao_enorme_e_recusada_sem_gravar_nada(client, db):
+    r = api_login(client, nome='x' * 100_000)
+    assert r.status_code == 413
+    assert db.execute('SELECT COUNT(*) FROM usuarios').fetchone()[0] == 0
+
+
 def test_login_recusa_horario_invalido(client):
     assert api_login(client, horario='ontem').status_code == 400
 

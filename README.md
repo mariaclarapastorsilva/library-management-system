@@ -203,7 +203,7 @@ Abra no navegador: `http://<ip-do-servidor-cti>:5000/painel/`
 
 | Rota | Corpo JSON | Respostas |
 |---|---|---|
-| `POST /api/login` | `prontuario`, `nome`, `curso`, `maquina`, `horario` (opcional) | 201 sessão aberta · 400 campos faltando · 403 máquina desativada |
+| `POST /api/login` | `prontuario`, `nome`, `curso`, `maquina`, `horario` (opcional) | 201 sessão aberta · 400 campos faltando ou longos demais · 403 máquina desativada |
 | `POST /api/logout` | `maquina`, `horario` (opcional) | 200 sessão fechada · 404 nenhuma sessão aberta |
 
 ```bash
@@ -219,6 +219,7 @@ curl -X POST http://127.0.0.1:5000/api/logout -H "Content-Type: application/json
 - Uma máquina desconhecida é cadastrada sozinha no primeiro login.
 - Se a máquina já tem uma sessão aberta, ela é fechada antes de abrir a nova.
 - Se a variável `API_TOKEN` estiver definida no servidor, os clientes precisam enviar o cabeçalho `X-Token`.
+- Tamanho máximo dos campos: `prontuario` 30 caracteres, `nome` e `curso` 150, `maquina` 100. O servidor recusa com 413 qualquer requisição acima de 64 KB.
 
 ## Demonstração
 

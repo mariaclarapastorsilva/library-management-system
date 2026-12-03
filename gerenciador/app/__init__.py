@@ -28,6 +28,9 @@ def create_app(config=None):
         API_TOKEN=os.environ.get('API_TOKEN', ''),
         SESSION_COOKIE_SAMESITE='Lax',
         SESSION_COOKIE_HTTPONLY=True,
+        # Nenhuma requisição legítima chega perto disso (não há envio de arquivos);
+        # acima do limite o Flask responde 413 sem ler o corpo.
+        MAX_CONTENT_LENGTH=64 * 1024,
     )
     if config:
         app.config.update(config)

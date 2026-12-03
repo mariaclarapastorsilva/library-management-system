@@ -1,4 +1,5 @@
-flask>=3.0
-openpyxl>=3.1
-reportlab>=4.0
-waitress>=3.0
+# O teto (<) evita que uma reinstalação traga uma versão principal nova sem testar.
+flask>=3.0,<4
+openpyxl>=3.1,<4
+reportlab>=4.0,<6
+waitress>=3.0,<4

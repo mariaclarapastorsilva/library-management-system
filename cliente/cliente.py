@@ -78,6 +78,9 @@ def ler_json(caminho, padrao):
             return json.load(f)
     except (FileNotFoundError, ValueError):
         return padrao
+    except OSError as e:  # ex.: sem permissão de leitura
+        log(f'não foi possível ler {caminho}: {e}')
+        return padrao
 
 
 def gravar_json(caminho, dados):
@@ -268,11 +271,24 @@ class Cliente:
 
     def recuperar_sessao_perdida(self):
         anterior = ler_json(ARQ_SESSAO, None)
-        if anterior:
-            log(f'sessão sem logout encontrada; saída registrada em {anterior["ultimo_sinal"]}')
-            self.fila.adicionar('/api/logout', {'maquina': self.config['maquina'],
-                                                'horario': anterior['ultimo_sinal']})
+        if anterior is None:
+            return
+        ultimo_sinal = anterior.get('ultimo_sinal') if isinstance(anterior, dict) else None
+        if isinstance(ultimo_sinal, str):
+            log(f'sessão sem logout encontrada; saída registrada em {ultimo_sinal}')
+            self.fila.adicionar('/api/logout', {'maquina': self.config['maquina'], 'horario': ultimo_sinal})
+        else:
+            # O cliente abre no logon: um arquivo estranho aqui não pode impedi-lo de abrir.
+            log(f'sessao.json com conteúdo inesperado, ignorado: {anterior!r}')
+        self.apagar_sessao()
+
+    def apagar_sessao(self):
+        try:
             os.remove(ARQ_SESSAO)
+        except FileNotFoundError:
+            pass
+        except OSError as e:
+            log(f'não foi possível apagar a sessão: {e}')
 
     def enviar_fila_em_segundo_plano(self):
         # A thread só recebe a fila: nada do Tk pode ser usado fora da thread principal.
@@ -301,8 +317,7 @@ class Cliente:
             return
         self.fila.adicionar('/api/logout', {'maquina': self.config['maquina'], 'horario': agora()})
         self.sessao = None
-        if os.path.exists(ARQ_SESSAO):
-            os.remove(ARQ_SESSAO)
+        self.apagar_sessao()
 
     # ---- eventos da janela ----
 

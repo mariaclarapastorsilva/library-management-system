@@ -248,6 +248,25 @@ def test_sessao_sem_logout_e_encerrada_no_ultimo_sinal(abrir, servidor):
     assert not os.path.exists(C.ARQ_SESSAO)
 
 
+@pytest.mark.parametrize('conteudo', [[], 'texto', {'nome': 'Ana'}, {'ultimo_sinal': 123}])
+def test_sessao_salva_estranha_nao_impede_o_cliente_de_abrir(abrir, servidor, raiz, conteudo):
+    C.gravar_json(C.ARQ_SESSAO, conteudo)
+    abrir()
+    assert servidor.recebidos == []
+    assert not os.path.exists(C.ARQ_SESSAO)
+    assert 'Identifique-se para usar este computador' in textos(raiz)
+
+
+def test_sessao_ilegivel_nao_impede_o_cliente_de_abrir(abrir, servidor, raiz):
+    os.mkdir(C.ARQ_SESSAO)  # uma pasta com o nome do arquivo: ler e apagar falham
+    cliente = abrir()
+    entrar(cliente)
+    cliente.sair()
+    assert servidor.caminhos() == ['/api/login', '/api/logout']
+    with open(C.ARQ_LOG, encoding='utf-8') as f:
+        assert 'sessao.json' in f.read()
+
+
 def test_sinal_de_vida_atualiza_a_sessao_salva(abrir, monkeypatch):
     cliente = abrir()
     entrar(cliente)

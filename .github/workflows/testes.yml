@@ -15,8 +15,8 @@ jobs:
         # A mais antiga que o README promete, a usada até agora e a mais nova.
         python-version: ['3.9', '3.12', '3.14']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install -r requirements-dev.txt

@@ -82,8 +82,10 @@ Não precisam instalar nada: acessam o painel do gerenciador pelo navegador (`ht
 
 | Parte | Tecnologias |
 |---|---|
-| Gerenciador | Python 3, Flask, SQLite, HTML, CSS, Jinja2, openpyxl (Excel), reportlab (PDF), waitress (produção) |
-| Cliente | Python 3, Tkinter, só biblioteca padrão (não precisa de `pip install`) |
+| Gerenciador | Python 3.9 ou mais novo, Flask, SQLite, HTML, CSS, Jinja2, openpyxl (Excel), reportlab (PDF), waitress (produção) |
+| Cliente | Python 3.9 ou mais novo, com Tkinter; só biblioteca padrão (não precisa de `pip install`) |
+
+Os testes automáticos rodam no Windows com Python 3.9, 3.12 e 3.14.
 
 ## Banco de dados
 

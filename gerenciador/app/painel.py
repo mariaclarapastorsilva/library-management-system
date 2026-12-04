@@ -72,6 +72,12 @@ def consultar_historico(args, limite=None):
     return get_db().execute(sql, params).fetchall()
 
 
+def auditar(acao, detalhe='', administrador=None):
+    """Anota na auditoria; quem chama faz o commit. Nunca passe nome nem prontuário de aluno."""
+    get_db().execute('INSERT INTO auditoria (quando, administrador, acao, detalhe) VALUES (?, ?, ?, ?)',
+                     (agora(), administrador or g.admin['usuario'], acao, detalhe))
+
+
 def login_obrigatorio(view):
     @wraps(view)
     def interna(*args, **kwargs):
@@ -125,6 +131,8 @@ def login():
             session['admin_id'] = admin['id']
             session['marca'] = _marca(admin['senha_hash'])
             session['entrou_em'] = _relogio_de_parede()
+            auditar('entrou no painel', f'computador {request.remote_addr}', administrador=admin['usuario'])
+            get_db().commit()
             proximo = request.args.get('proximo', '')
             # Só redireciona para caminhos internos do painel.
             if not proximo.startswith('/painel/'):
@@ -152,6 +160,7 @@ def trocar_senha():
         else:
             novo_hash = generate_password_hash(nova)
             db.execute('UPDATE administradores SET senha_hash = ? WHERE id = ?', (novo_hash, g.admin['id']))
+            auditar('trocou a própria senha')
             db.commit()
             session['marca'] = _marca(novo_hash)  # esta sessão continua; as outras caem
             flash('Senha alterada.', 'ok')
@@ -176,7 +185,10 @@ def ativas():
 @login_obrigatorio
 def encerrar_sessao(sessao_id):
     db = get_db()
-    db.execute('UPDATE sessoes SET saida = ? WHERE id = ? AND saida IS NULL', (agora(), sessao_id))
+    if db.execute('UPDATE sessoes SET saida = ? WHERE id = ? AND saida IS NULL', (agora(), sessao_id)).rowcount:
+        maquina = db.execute('SELECT m.identificador FROM sessoes s JOIN maquinas m ON m.id = s.maquina_id '
+                             'WHERE s.id = ?', (sessao_id,)).fetchone()[0]
+        auditar('encerrou uma sessão', f'sessão {sessao_id}, máquina {maquina}')
     db.commit()
     flash('Sessão encerrada.', 'ok')
     return redirect(url_for('painel.ativas'))
@@ -207,6 +219,7 @@ def maquinas():
             db.execute('''INSERT INTO maquinas (identificador, descricao) VALUES (?, ?)
                           ON CONFLICT(identificador) DO UPDATE SET descricao = excluded.descricao''',
                        (identificador, descricao))
+            auditar('salvou máquina', identificador)
             db.commit()
             flash(f'Máquina {identificador} salva.', 'ok')
         return redirect(url_for('painel.maquinas'))
@@ -224,5 +237,16 @@ def maquinas():
 def alternar_maquina(maquina_id):
     db = get_db()
     db.execute('UPDATE maquinas SET ativa = 1 - ativa WHERE id = ?', (maquina_id,))
+    maquina = db.execute('SELECT identificador, ativa FROM maquinas WHERE id = ?', (maquina_id,)).fetchone()
+    if maquina:
+        auditar('ativou máquina' if maquina['ativa'] else 'desativou máquina', maquina['identificador'])
     db.commit()
     return redirect(url_for('painel.maquinas'))
+
+
+@bp.route('/auditoria')
+@login_obrigatorio
+def auditoria():
+    limite = 500
+    registros = get_db().execute('SELECT * FROM auditoria ORDER BY id DESC LIMIT ?', (limite,)).fetchall()
+    return render_template('auditoria.html', registros=registros, limite=limite)

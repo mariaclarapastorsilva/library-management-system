@@ -114,7 +114,8 @@ def test_respostas_da_api_nao_trazem_dados_de_outros_alunos(client):
 def test_nenhuma_pagina_do_painel_depende_de_javascript(admin):
     # O cabeçalho acima bloqueia scripts; uma página que precisasse de JS ficaria quebrada.
     api_login(admin)
-    for pagina in ('/painel/', '/painel/historico', '/painel/maquinas', '/painel/senha', '/painel/estatisticas/'):
+    for pagina in ('/painel/', '/painel/historico', '/painel/maquinas', '/painel/senha', '/painel/estatisticas/',
+                   '/painel/auditoria'):
         r = admin.get(pagina)
         assert r.status_code == 200, pagina
         html = r.get_data(as_text=True).lower()

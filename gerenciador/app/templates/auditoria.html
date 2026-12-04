@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block titulo %}Auditoria{% endblock %}
+{% block conteudo %}
+<h1>Auditoria</h1>
+<p><small>O que cada administrador fez no painel: entradas, relatórios exportados, sessões encerradas,
+máquinas alteradas e trocas de senha. Nomes e prontuários de alunos não são anotados aqui.
+Os registros seguem o mesmo prazo de guarda das sessões.</small></p>
+{% if registros %}
+<table>
+  <tr><th>Quando</th><th>Administrador</th><th>Ação</th><th>Detalhe</th></tr>
+  {% for r in registros %}
+  <tr><td>{{ r.quando }}</td><td>{{ r.administrador }}</td><td>{{ r.acao }}</td><td>{{ r.detalhe }}</td></tr>
+  {% endfor %}
+</table>
+{% if registros|length == limite %}<p><small>Mostrando os {{ limite }} mais recentes.</small></p>{% endif %}
+{% else %}
+<p class="vazio">Nada registrado ainda.</p>
+{% endif %}
+{% endblock %}

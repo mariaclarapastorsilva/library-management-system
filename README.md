@@ -49,6 +49,7 @@ Instalado no servidor principal da CTI. É responsável por:
 - [x] Backup do banco de dados
 - [x] Limpeza de registros antigos: apaga por completo o que passar do prazo de guarda (LGPD)
 - [x] Exclusão dos dados de um aluno que pedir (LGPD): `python apagar_aluno.py PRONTUARIO`
+- [x] Auditoria (LGPD): o painel registra quem entrou, exportou relatórios, encerrou sessões, alterou máquinas ou trocou a senha, sem guardar nome nem prontuário de alunos
 
 ### 2. Cliente (máquina gerenciada — biblioteca)
 
@@ -123,6 +124,14 @@ CREATE TABLE administradores (
     senha_hash  TEXT NOT NULL,
     criado_em   TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE TABLE auditoria (                      -- o que cada administrador fez no painel
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    quando         TEXT NOT NULL,
+    administrador  TEXT NOT NULL,
+    acao           TEXT NOT NULL,
+    detalhe        TEXT NOT NULL DEFAULT ''   -- nunca nome nem prontuário de aluno
+);
 ```
 
 ## Estrutura
@@ -143,7 +152,7 @@ library-management-system/
 │   │   └── criar_banco.py
 │   ├── criar_admin.py           # cria administrador / troca senha
 │   ├── backup.py                # cópia do banco
-│   ├── limpar_registros.py      # apaga sessões antigas (LGPD)
+│   ├── limpar_registros.py      # apaga sessões e auditoria antigas (LGPD)
 │   ├── apagar_aluno.py          # apaga os dados de um aluno que pediu (LGPD)
 │   ├── demo.py                  # painel de demonstração com dados fictícios
 │   ├── run.py                   # servidor de desenvolvimento

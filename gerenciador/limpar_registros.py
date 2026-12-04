@@ -1,4 +1,4 @@
-"""Apaga sessões mais antigas que o prazo de guarda dos dados (LGPD).
+"""Apaga sessões (e a auditoria do painel) mais antigas que o prazo de guarda dos dados (LGPD).
 
 Uso:
     python limpar_registros.py --meses 12              (só mostra o que faria)
@@ -29,7 +29,13 @@ def limpar(con, meses, confirmar):
     if abandonadas:
         print(f'Atenção: {abandonadas} sessões continuam abertas desde antes de {corte} e não serão '
               'apagadas. Encerre-as no painel (Sessões ativas) e rode a limpeza de novo.')
-    if not total:
+    # A tabela só aparece quando o servidor atualizado inicia pela primeira vez.
+    tem_auditoria = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'auditoria'").fetchone()
+    auditoria = con.execute('SELECT COUNT(*) FROM auditoria WHERE quando < ?',
+                            (corte,)).fetchone()[0] if tem_auditoria else 0
+    if auditoria:
+        print(f'Registros da auditoria do painel antes de {corte}: {auditoria}.')
+    if not total and not auditoria:
         return
     if not confirmar:
         print('Nada foi alterado. Para apagar de verdade, rode de novo com --confirmar.')
@@ -37,9 +43,12 @@ def limpar(con, meses, confirmar):
 
     con.execute('DELETE ' + ANTIGAS, (corte,))
     removidos = con.execute('DELETE FROM usuarios WHERE id NOT IN (SELECT usuario_id FROM sessoes)').rowcount
+    if tem_auditoria:
+        con.execute('DELETE FROM auditoria WHERE quando < ?', (corte,))
     con.commit()
     reescrever_arquivo(con)
-    print(f'Feito: {total} sessões apagadas, {removidos} alunos removidos do cadastro.')
+    print(f'Feito: {total} sessões apagadas, {removidos} alunos removidos do cadastro, '
+          f'{auditoria} registros da auditoria apagados.')
 
 
 if __name__ == '__main__':

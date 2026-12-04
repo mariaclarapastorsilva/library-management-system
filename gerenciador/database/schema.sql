@@ -34,3 +34,15 @@ CREATE TABLE IF NOT EXISTS administradores (
     senha_hash  TEXT NOT NULL,
     criado_em   TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+-- O que cada administrador fez no painel (LGPD, art. 37). Nunca guarda nome nem prontuário
+-- de aluno; segue o mesmo prazo de guarda das sessões (limpar_registros.py).
+CREATE TABLE IF NOT EXISTS auditoria (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    quando         TEXT NOT NULL,
+    administrador  TEXT NOT NULL,                 -- usuário (texto: continua se o admin for removido)
+    acao           TEXT NOT NULL,
+    detalhe        TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_auditoria_quando ON auditoria(quando);

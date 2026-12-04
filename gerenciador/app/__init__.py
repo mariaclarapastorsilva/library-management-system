@@ -75,6 +75,9 @@ def create_app(config=None):
                                     "object-src 'none'; base-uri 'none'; form-action 'self'")
         resposta.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resposta.headers.setdefault('Referrer-Policy', 'same-origin')
+        # Páginas e relatórios têm nome e prontuário dos alunos: o navegador não guarda cópia
+        # no cache, que continuaria no disco de um computador compartilhado depois do logout.
+        resposta.headers['Cache-Control'] = 'no-store'
         return resposta
 
     return app

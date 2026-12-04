@@ -18,6 +18,11 @@ MAX_FALHAS_LOGIN = 5
 BLOQUEIO_LOGIN_SEGUNDOS = 15 * 60
 _relogio = time.monotonic
 
+# Um login vale por um dia de trabalho, contado da entrada (a página de sessões ativas se
+# recarrega sozinha, então contar só o tempo parado nunca derrubaria um painel esquecido aberto).
+DURACAO_LOGIN_SEGUNDOS = 10 * 60 * 60
+_relogio_de_parede = time.time  # o cookie sobrevive a reinícios do servidor; monotonic não
+
 
 def _falhas_recentes(ip):
     """Lista (alterável) dos horários das senhas erradas recentes deste IP."""
@@ -92,7 +97,13 @@ def carregar_admin():
     if admin_id is not None:
         admin = get_db().execute('SELECT id, usuario, senha_hash FROM administradores WHERE id = ?',
                                  (admin_id,)).fetchone()
-        if admin and hmac.compare_digest(session.get('marca', ''), _marca(admin['senha_hash'])):
+        entrou_em = session.get('entrou_em')
+        expirou = not isinstance(entrou_em, (int, float)) or \
+            not -5 * 60 <= _relogio_de_parede() - entrou_em <= DURACAO_LOGIN_SEGUNDOS  # folga p/ ajuste do relógio
+        if expirou:
+            session.clear()
+            flash('Sua sessão no painel expirou. Entre de novo.', 'erro')
+        elif admin and hmac.compare_digest(session.get('marca', ''), _marca(admin['senha_hash'])):
             g.admin = admin
         else:
             session.clear()  # administrador removido ou senha trocada depois deste login
@@ -113,6 +124,7 @@ def login():
             session.clear()
             session['admin_id'] = admin['id']
             session['marca'] = _marca(admin['senha_hash'])
+            session['entrou_em'] = _relogio_de_parede()
             proximo = request.args.get('proximo', '')
             # Só redireciona para caminhos internos do painel.
             if not proximo.startswith('/painel/'):

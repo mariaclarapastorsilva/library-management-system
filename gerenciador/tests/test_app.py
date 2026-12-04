@@ -1,4 +1,6 @@
 """Criação do app e detalhes do painel não cobertos em test_painel.py."""
+import pytest
+
 from app import create_app, db as modulo_db
 from conftest import api_login, api_logout
 
@@ -62,6 +64,16 @@ def test_cabecalhos_de_seguranca(client):
         assert regra in politica
     assert r.headers['X-Content-Type-Options'] == 'nosniff'
     assert r.headers['Referrer-Policy'] == 'same-origin'
+
+
+@pytest.mark.parametrize('pagina', ['/painel/', '/painel/historico', '/painel/estatisticas/',
+                                    '/painel/relatorios/historico.csv', '/painel/relatorios/historico.xlsx',
+                                    '/painel/relatorios/historico.pdf'])
+def test_dados_dos_alunos_nao_ficam_no_cache_do_navegador(admin, pagina):
+    api_login(admin)
+    r = admin.get(pagina)
+    assert r.status_code == 200
+    assert r.headers['Cache-Control'] == 'no-store'
 
 
 def test_nenhuma_pagina_do_painel_depende_de_javascript(admin):

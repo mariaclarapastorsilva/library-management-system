@@ -105,7 +105,7 @@ schtasks /Create /SC DAILY /ST 22:00 /RU SYSTEM /TN "Backup controle biblioteca"
   /TR "\"C:\Program Files\Python312\python.exe\" C:\controle-biblioteca\gerenciador\backup.py D:\backups\biblioteca 30"
 ```
 
-O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado. De vez em quando, copie a pasta para outra máquina ou para o drive institucional.
+O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado. De vez em quando, copie a pasta para outra máquina ou para o drive institucional. Essas cópias não se renovam sozinhas: apague as antigas (ver seção 6.2).
 
 **Para restaurar um backup:** pare o servidor, copie o arquivo escolhido por cima de `gerenciador\database\biblioteca.db`, apague `biblioteca.db-wal` e `biblioteca.db-shm` se existirem, e inicie o servidor de novo.
 
@@ -211,7 +211,9 @@ A identificação é **obrigatória** (decisão 6). O bloqueio do cliente impede
 O sistema guarda **nome, curso e prontuário** dos usuários, com horários de uso.
 
 - Esses dados ficam **só no servidor da CTI** e nos backups, e nunca vão para o GitHub (estão no `.gitignore`).
+- Nas máquinas da biblioteca, só ficam os eventos que ainda não chegaram ao servidor (`fila.json`) e a sessão em andamento (`sessao.json`). Os dois arquivos se esvaziam sozinhos. O `cliente.log` não guarda nome, curso nem prontuário, e tem tamanho limitado.
 - Os relatórios exportados também têm dados pessoais: guarde-os em local com acesso restrito.
+- O painel pede para o navegador não guardar cópia das páginas nem dos relatórios, e o login no painel vale por no máximo 10 horas. Mesmo assim, clique em **Sair** ao terminar, principalmente em computadores compartilhados.
 - Defina por quanto tempo os registros serão mantidos (decisão 7) e informe os usuários (decisão 8).
 
 As duas funções já estão prontas no sistema. Depois da reunião com a biblioteca, basta configurar.
@@ -258,7 +260,9 @@ Troque `12` pelo prazo decidido, em meses.
 
 Se o script avisar que há **sessões abertas desde antes do prazo**, são sessões de máquinas que sumiram sem fechar a sessão. Encerre-as no painel (**Sessões ativas → Encerrar**): na próxima limpeza elas serão apagadas.
 
-Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 mais recentes são mantidos.
+Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 mais recentes são mantidos. Assim, um registro apagado pela limpeza ainda existe nos backups por até 30 dias. Contando também o intervalo entre as limpezas mensais, ele some de vez em até **prazo + 2 meses**. Informe esse prazo total à biblioteca e ao Encarregado de Dados.
+
+**Cópias dos backups fora do servidor** (outra máquina, drive institucional) **não** se renovam sozinhas. Apague as que tiverem mais de 30 dias, senão os dados continuam guardados depois do prazo.
 
 ---
 

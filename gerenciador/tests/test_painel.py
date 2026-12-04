@@ -107,6 +107,38 @@ def test_senha_trocada_fora_do_painel_expulsa_as_sessoes(admin, db):
 
 
 @pytest.fixture
+def relogio_de_parede(monkeypatch):
+    import app.painel as painel
+    agora = {'t': 1_800_000_000.0}
+    monkeypatch.setattr(painel, '_relogio_de_parede', lambda: agora['t'])
+    return agora
+
+
+def test_login_no_painel_expira_depois_de_um_dia_de_trabalho(client, criar_admin, relogio_de_parede):
+    # Um painel esquecido aberto no balcão não pode mostrar os dados dos alunos para sempre,
+    # mesmo com a página de sessões ativas se recarregando sozinha.
+    criar_admin()
+    client.post('/painel/login', data={'usuario': 'admin', 'senha': SENHA_ADMIN})
+    relogio_de_parede['t'] += 10 * 60 * 60 - 1
+    assert client.get('/painel/').status_code == 200
+    relogio_de_parede['t'] += 2
+    r = client.get('/painel/', follow_redirects=True)
+    assert 'Sua sessão no painel expirou' in r.get_data(as_text=True)
+    relogio_de_parede['t'] -= 2  # voltar o relógio não ressuscita o login
+    assert client.get('/painel/').status_code == 302
+
+
+def test_login_com_horario_no_futuro_nao_vale(client, criar_admin, relogio_de_parede):
+    # Ex.: cookie de um servidor com o relógio errado; não pode valer "para sempre".
+    criar_admin()
+    client.post('/painel/login', data={'usuario': 'admin', 'senha': SENHA_ADMIN})
+    relogio_de_parede['t'] -= 60  # pequeno ajuste automático do relógio do servidor: continua valendo
+    assert client.get('/painel/').status_code == 200
+    relogio_de_parede['t'] -= 10 * 60
+    assert client.get('/painel/').status_code == 302
+
+
+@pytest.fixture
 def relogio(monkeypatch):
     """Relógio controlado pelo teste para o bloqueio de tentativas."""
     import app.painel as painel

@@ -38,7 +38,7 @@ Instalado no servidor principal da CTI. É responsável por:
 - [x] API que recebe os registros de entrada e saída enviados pelos clientes
 - [x] Banco de dados com usuários, máquinas e sessões
 - [x] Painel web acessado pelos administradores da biblioteca pela rede interna
-- [x] Login dos administradores (acesso restrito, senha com hash; 5 senhas erradas seguidas bloqueiam aquele computador por 15 minutos)
+- [x] Login dos administradores (acesso restrito, senha com hash; 5 senhas erradas seguidas bloqueiam aquele computador por 15 minutos; o login vale por até 10 horas)
 - [x] Cada administrador troca a própria senha pelo painel (os outros logins com a senha antiga são encerrados)
 - [x] Sessões ativas (quem está usando cada máquina agora), com opção de encerrar
 - [x] Cadastro das máquinas gerenciadas (com opção de desativar)
@@ -270,7 +270,7 @@ O passo a passo completo, com as decisões necessárias, as permissões, a GPO, 
    schtasks /Create /SC DAILY /ST 22:00 /TN "Backup controle biblioteca" ^
      /TR "python C:\caminho\gerenciador\backup.py D:\backups\biblioteca 30"
    ```
-   O backup pode rodar com o servidor ligado. De vez em quando, copie a pasta de backups para outra máquina.
+   O backup pode rodar com o servidor ligado. De vez em quando, copie a pasta de backups para outra máquina. Essas cópias não se renovam sozinhas e guardam dados pessoais: apague as que passarem de 30 dias (LGPD).
    Se o banco não for encontrado (ex.: a variável `DATABASE` do servidor não foi definida também nesta tarefa), o backup para com erro sem apagar os backups antigos. O mesmo vale se a cópia falhar no meio (ex.: disco cheio) ou sair com erro na verificação: ela é descartada. Confira de vez em quando a coluna **Resultado da Última Execução** no Agendador de Tarefas: `0x0` é sucesso e `0x1` é erro.
 
 > ⚠️ O banco, os backups, os relatórios exportados e os arquivos `fila.json`/`sessao.json` do cliente contêm nome, curso e prontuário (LGPD) e estão no `.gitignore`. Não versione esses arquivos.

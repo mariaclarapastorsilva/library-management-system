@@ -1,6 +1,12 @@
 """Auditoria do painel: o que cada administrador fez (LGPD, art. 37)."""
+import os
+import runpy
 from datetime import datetime, timedelta
 
+import pytest
+
+from apagar_aluno import apagar
+from app.db import BASE
 from conftest import SENHA_ADMIN, api_login
 from limpar_registros import limpar
 
@@ -86,8 +92,60 @@ def test_limpeza_apaga_a_auditoria_antiga(db, capsys):
     limpar(db, 12, confirmar=False)
     assert db.execute('SELECT COUNT(*) FROM auditoria').fetchone()[0] == 2
     limpar(db, 12, confirmar=True)
-    assert [r[0] for r in db.execute('SELECT quando FROM auditoria')] == [recente]
+    restantes = db.execute('SELECT quando, acao FROM auditoria ORDER BY id').fetchall()
+    assert restantes[0]['quando'] == recente  # o antigo saiu
+    assert [r['acao'] for r in restantes] == ['exportou relatório', 'limpeza de registros antigos']
     assert '1 registros da auditoria apagados' in capsys.readouterr().out
+
+
+# --- scripts rodados no servidor ---
+
+@pytest.fixture
+def conta_do_windows(monkeypatch):
+    monkeypatch.setattr('getpass.getuser', lambda: 'cti.joao')
+
+
+def test_limpeza_fica_na_auditoria(db, conta_do_windows):
+    antigo = (datetime.now() - timedelta(days=500)).strftime('%Y-%m-%d %H:%M:%S')
+    db.execute("INSERT INTO usuarios (prontuario, nome, curso) VALUES ('SP1', 'Ana', 'Info')")
+    db.execute("INSERT INTO maquinas (identificador) VALUES ('PC-01')")
+    db.execute('INSERT INTO sessoes (usuario_id, maquina_id, entrada, saida) VALUES (1, 1, ?, ?)', (antigo, antigo))
+    db.commit()
+    limpar(db, 12, confirmar=False)
+    assert registros(db) == []  # só mostrar não é registrado
+    limpar(db, 12, confirmar=True)
+    [(quem, acao, detalhe)] = registros(db)
+    assert (quem, acao) == ('linha de comando (cti.joao)', 'limpeza de registros antigos')
+    assert detalhe.startswith('prazo 12 meses') and '1 sessões, 1 alunos' in detalhe
+
+
+def test_exclusao_a_pedido_fica_na_auditoria_sem_identificar_o_aluno(db, conta_do_windows):
+    db.execute("INSERT INTO usuarios (prontuario, nome, curso) VALUES ('SP888', 'Davi Pediu', 'Info')")
+    db.commit()
+    apagar(db, 'SP888', confirmar=True)
+    assert registros(db) == [('linha de comando (cti.joao)', 'apagou os dados de um aluno a pedido',
+                              'cadastro e 0 sessões')]
+
+
+def test_criar_admin_e_redefinir_senha_ficam_na_auditoria(monkeypatch, caminho_db, db, conta_do_windows):
+    monkeypatch.setenv('DATABASE', caminho_db)
+    for _ in range(2):
+        senhas = iter(['senha-boa-1'] * 2)
+        monkeypatch.setattr('getpass.getpass', lambda _prompt='': next(senhas))
+        monkeypatch.setattr('sys.argv', ['criar_admin.py', 'maria'])
+        runpy.run_path(os.path.join(BASE, 'criar_admin.py'), run_name='__main__')
+    assert registros(db) == [('linha de comando (cti.joao)', 'criou administrador', 'maria'),
+                             ('linha de comando (cti.joao)', 'redefiniu a senha de administrador', 'maria')]
+
+
+def test_conta_do_windows_desconhecida_nao_impede_o_registro(db, monkeypatch):
+    def sem_conta():
+        raise OSError('sem USERNAME')
+    monkeypatch.setattr('getpass.getuser', sem_conta)
+    apagar(db, 'SP000', confirmar=True)  # não existe: nada a registrar
+    db.execute("INSERT INTO usuarios (prontuario, nome, curso) VALUES ('SP1', 'Ana', 'Info')")
+    apagar(db, 'SP1', confirmar=True)
+    assert registros(db)[0][0] == 'linha de comando (desconhecida)'
 
 
 def test_limpeza_funciona_em_banco_ainda_sem_a_auditoria(db, capsys):
@@ -96,3 +154,4 @@ def test_limpeza_funciona_em_banco_ainda_sem_a_auditoria(db, capsys):
     db.commit()
     limpar(db, 12, confirmar=True)
     assert 'Prazo: 12 meses' in capsys.readouterr().out
+    apagar(db, 'SP000', confirmar=True)  # os outros scripts também não falham

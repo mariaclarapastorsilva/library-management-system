@@ -11,7 +11,7 @@ próximo login. Os backups ainda guardam os dados por até 30 dias (ver docs/IMP
 import argparse
 import os
 
-from app.db import CAMINHO_PADRAO, conectar, reescrever_arquivo
+from app.db import CAMINHO_PADRAO, auditar_linha_de_comando, conectar, reescrever_arquivo
 
 
 def apagar(con, prontuario, confirmar):
@@ -32,6 +32,9 @@ def apagar(con, prontuario, confirmar):
 
     con.execute('DELETE FROM sessoes WHERE usuario_id = ?', (aluno['id'],))
     con.execute('DELETE FROM usuarios WHERE id = ?', (aluno['id'],))
+    # Sem o prontuário, de propósito: a auditoria não guarda dados de alunos. A data e a
+    # hora daqui comprovam a exclusão junto com a anotação do pedido feita pela biblioteca.
+    auditar_linha_de_comando(con, 'apagou os dados de um aluno a pedido', f'cadastro e {total} sessões')
     con.commit()
     reescrever_arquivo(con)
     print(f'Feito: cadastro e {total} sessões apagados. Os backups ainda têm esses dados por até 30 dias.')

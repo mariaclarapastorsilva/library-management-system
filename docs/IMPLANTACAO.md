@@ -214,7 +214,7 @@ O sistema guarda **nome, curso e prontuário** dos usuários, com horários de u
 - Nas máquinas da biblioteca, só ficam os eventos que ainda não chegaram ao servidor (`fila.json`) e a sessão em andamento (`sessao.json`). Os dois arquivos se esvaziam sozinhos. O `cliente.log` não guarda nome, curso nem prontuário, e tem tamanho limitado.
 - Os relatórios exportados também têm dados pessoais: guarde-os em local com acesso restrito.
 - O painel pede para o navegador não guardar cópia das páginas nem dos relatórios, e o login no painel vale por no máximo 10 horas. Mesmo assim, clique em **Sair** ao terminar, principalmente em computadores compartilhados.
-- Painel → **Auditoria** mostra o que cada administrador fez: entradas no painel (com o computador de origem), relatórios exportados (formato e filtros), sessões encerradas, máquinas alteradas e trocas de senha. Ali não ficam nomes nem prontuários de alunos (de uma busca, só fica anotado que ela foi feita). A auditoria segue o mesmo prazo de guarda das sessões (seção 6.2). Por isso, cada administrador deve ter o próprio usuário: não compartilhem logins.
+- Painel → **Auditoria** mostra o que cada administrador fez: entradas no painel (com o computador de origem), relatórios exportados (formato e filtros), sessões encerradas, máquinas alteradas e trocas de senha. Os scripts rodados no servidor também aparecem: limpeza, exclusão a pedido do aluno, criação de administrador e redefinição de senha, com a conta do Windows que rodou cada um. Ali não ficam nomes nem prontuários de alunos (de uma busca, só fica anotado que ela foi feita). A auditoria segue o mesmo prazo de guarda das sessões (seção 6.2). Por isso, cada administrador deve ter o próprio usuário: não compartilhem logins.
 - Defina por quanto tempo os registros serão mantidos (decisão 7) e informe os usuários (decisão 8).
 
 As duas funções já estão prontas no sistema. Depois da reunião com a biblioteca, basta configurar.
@@ -277,7 +277,7 @@ python apagar_aluno.py SP123456
 python apagar_aluno.py SP123456 --confirmar
 ```
 
-Apaga o cadastro e todas as sessões do aluno, e reescreve o arquivo do banco para os dados não ficarem no disco. Se o aluno voltar a usar os computadores, ele é cadastrado de novo no próximo login. Os backups ainda têm os dados por até 30 dias (seção 6.4). Anote a data do pedido e a da exclusão, caso precise comprovar.
+Apaga o cadastro e todas as sessões do aluno, e reescreve o arquivo do banco para os dados não ficarem no disco. Se o aluno voltar a usar os computadores, ele é cadastrado de novo no próximo login. Os backups ainda têm os dados por até 30 dias (seção 6.4). A exclusão fica registrada em Painel → **Auditoria**, com data, hora e a conta do Windows que rodou o script, mas sem o prontuário (a auditoria não guarda dados de alunos). Por isso, anote em outro lugar a data do pedido e de quem ele veio, caso precise comprovar.
 
 ### 6.4 Backups
 

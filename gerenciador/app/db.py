@@ -1,3 +1,4 @@
+import getpass
 import os
 import sqlite3
 from datetime import datetime
@@ -32,6 +33,23 @@ def reescrever_arquivo(con):
     livres do banco e no arquivo -wal, até serem sobrescritos."""
     con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
     con.execute('VACUUM')
+
+
+def auditar_linha_de_comando(con, acao, detalhe=''):
+    """Anota na auditoria o que um script rodado no servidor fez (quem chama faz o commit).
+
+    O "administrador" é a conta do Windows que rodou o script (SYSTEM, se for uma tarefa
+    agendada). Não faz nada se a tabela ainda não existe: ela é criada quando o servidor
+    atualizado inicia, e um script não deve falhar por isso.
+    """
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'auditoria'").fetchone():
+        return
+    try:
+        conta = getpass.getuser()
+    except Exception:  # sem variável de ambiente nem conta conhecida
+        conta = 'desconhecida'
+    con.execute('INSERT INTO auditoria (quando, administrador, acao, detalhe) VALUES (?, ?, ?, ?)',
+                (agora(), f'linha de comando ({conta})', acao, detalhe))
 
 
 def get_db():

@@ -13,7 +13,7 @@ apagados. Rode um backup antes da primeira execução real.
 import argparse
 import os
 
-from app.db import CAMINHO_PADRAO, conectar, reescrever_arquivo
+from app.db import CAMINHO_PADRAO, auditar_linha_de_comando, conectar, reescrever_arquivo
 
 ANTIGAS = "FROM sessoes WHERE saida IS NOT NULL AND entrada < ?"
 
@@ -45,6 +45,9 @@ def limpar(con, meses, confirmar):
     removidos = con.execute('DELETE FROM usuarios WHERE id NOT IN (SELECT usuario_id FROM sessoes)').rowcount
     if tem_auditoria:
         con.execute('DELETE FROM auditoria WHERE quando < ?', (corte,))
+    auditar_linha_de_comando(con, 'limpeza de registros antigos',
+                             f'prazo {meses} meses (antes de {corte}): {total} sessões, {removidos} alunos, '
+                             f'{auditoria} registros da auditoria')
     con.commit()
     reescrever_arquivo(con)
     print(f'Feito: {total} sessões apagadas, {removidos} alunos removidos do cadastro, '

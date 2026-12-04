@@ -42,7 +42,7 @@ Instalado no servidor principal da CTI. É responsável por:
 - [x] Cada administrador troca a própria senha pelo painel (os outros logins com a senha antiga são encerrados)
 - [x] Sessões ativas (quem está usando cada máquina agora), com opção de encerrar
 - [x] Cadastro das máquinas gerenciadas (com opção de desativar)
-- [x] Histórico de acessos com filtros (data, curso, prontuário/nome, máquina)
+- [x] Histórico de acessos com filtros (data, curso, prontuário/nome, máquina); clicar num prontuário mostra só aquele aluno
 - [x] Relatório com nome, curso, prontuário, máquina, entrada, saída e duração
 - [x] Exportar relatório em PDF / CSV / Excel
 - [x] Estatísticas de uso: sessões por dia, horários de pico, dia da semana, máquinas e cursos (períodos de até 2 anos)

@@ -126,4 +126,6 @@ def _descrever_filtros(args):
         partes.append(f'máquina {args["maquina"]}')
     if args.get('busca'):
         partes.append('com busca por nome/prontuário')
+    if args.get('prontuario'):
+        partes.append('só um aluno (prontuário exato)')
     return '; '.join(partes) or 'sem filtros (histórico inteiro)'

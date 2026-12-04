@@ -49,6 +49,18 @@ def test_filtros_do_historico(admin):
     assert nomes({'busca': 'bru'}) == {'Bruno'}
     assert nomes({'curso': 'Informática'}) == {'Ana'}
     assert nomes({'maquina': 'PC-02'}) == {'Bruno'}
+    assert nomes({'prontuario': 'jc2'}) == {'Bruno'}
+    assert nomes({'prontuario': 'JC'}) == set()  # exato, não "contém"
+
+
+def test_prontuario_leva_ao_historico_so_daquele_aluno(admin):
+    api_login(admin, prontuario='JC2', nome='Bruno')
+    html = admin.get('/painel/historico').get_data(as_text=True)
+    assert 'href="/painel/historico?prontuario=JC2"' in html
+    html = admin.get('/painel/historico?prontuario=JC2').get_data(as_text=True)
+    assert 'Só o aluno de prontuário <strong>JC2</strong>' in html
+    assert '<input type="hidden" name="prontuario" value="JC2">' in html  # mantido ao mudar outro filtro
+    assert '/painel/relatorios/historico.pdf?prontuario=JC2' in html
 
 
 def test_texto_dos_alunos_e_escapado(admin):

@@ -18,9 +18,17 @@
       {% for m in maquinas %}<option {% if m == filtros.maquina %}selected{% endif %}>{{ m }}</option>{% endfor %}
     </select>
   </label>
+  {% if filtros.prontuario %}<input type="hidden" name="prontuario" value="{{ filtros.prontuario }}">{% endif %}
   <button class="botao">Filtrar</button>
   <a href="{{ url_for('painel.historico') }}">Limpar</a>
 </form>
+
+{% if filtros.prontuario %}
+<p>Só o aluno de prontuário <strong>{{ filtros.prontuario|upper }}</strong> (exato).
+  <a href="{{ url_for('painel.historico') }}">Ver todos</a></p>
+{% else %}
+<p><small>Clique num prontuário para ver só as sessões daquele aluno.</small></p>
+{% endif %}
 
 <p class="exportar">Exportar com estes filtros:
   {% for formato in ['csv', 'xlsx', 'pdf'] %}
@@ -37,7 +45,7 @@
     <td>{{ s.saida or 'em uso' }}</td>
     <td>{{ s.minutos|duracao }}</td>
     <td>{{ s.maquina }}</td>
-    <td>{{ s.prontuario }}</td>
+    <td><a href="{{ url_for('painel.historico', prontuario=s.prontuario) }}">{{ s.prontuario }}</a></td>
     <td>{{ s.nome }}</td>
     <td>{{ s.curso }}</td>
   </tr>

@@ -70,9 +70,10 @@ def test_auditoria_nunca_guarda_nome_nem_prontuario(admin, db):
     for formato in ('csv', 'xlsx', 'pdf'):
         admin.get(f'/painel/relatorios/historico.{formato}', query_string={'busca': 'Carla Auditada'})
         admin.get(f'/painel/relatorios/historico.{formato}', query_string={'busca': 'SP777'})
+        admin.get(f'/painel/relatorios/historico.{formato}', query_string={'prontuario': 'SP777'})
     admin.post(f'/painel/sessoes/{sessao}/encerrar')
     texto = str(registros(db))
-    assert 'com busca por nome/prontuário' in texto
+    assert 'com busca por nome/prontuário' in texto and 'só um aluno (prontuário exato)' in texto
     assert 'Carla' not in texto and 'SP777' not in texto
 
 

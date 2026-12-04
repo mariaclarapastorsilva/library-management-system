@@ -29,6 +29,18 @@ def test_csv_respeita_filtros(admin):
     assert len(linhas) == 2 and 'Bruno' in linhas[1]
 
 
+def test_pedido_de_acesso_exporta_so_o_aluno_certo(admin):
+    # A busca acharia JC12 e JC123 ao procurar "JC12"; o prontuário exato, só o aluno que pediu.
+    preparar(admin)
+    api_login(admin, prontuario='JC12', nome='Caio', curso='Info', maquina='PC-03',
+              horario='2026-03-01 08:00:00')
+    busca = admin.get('/painel/relatorios/historico.csv', query_string={'busca': 'JC12'})
+    assert len(busca.data.decode('utf-8-sig').splitlines()) == 3
+    exato = admin.get('/painel/relatorios/historico.csv', query_string={'prontuario': ' jc12 '})
+    linhas = exato.data.decode('utf-8-sig').splitlines()
+    assert len(linhas) == 2 and linhas[1].startswith('JC12;Caio;')
+
+
 def test_xlsx(admin):
     preparar(admin)
     planilha = load_workbook(io.BytesIO(admin.get('/painel/relatorios/historico.xlsx').data)).active

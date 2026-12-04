@@ -56,6 +56,10 @@ def consultar_historico(args, limite=None):
     if args.get('busca'):
         where.append('(u.prontuario LIKE ? OR u.nome LIKE ?)')
         params += ['%' + args['busca'] + '%'] * 2
+    if args.get('prontuario'):
+        # Exato, ao contrário da busca: para entregar a um aluno só os dados dele (LGPD).
+        where.append('u.prontuario = ?')
+        params.append(args['prontuario'].strip().upper())
     if args.get('curso'):
         where.append('u.curso = ?')
         params.append(args['curso'])

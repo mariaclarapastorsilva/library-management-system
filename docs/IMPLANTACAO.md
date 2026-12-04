@@ -58,6 +58,17 @@ Guarde o token: ele vai no `config.ini` de cada máquina da biblioteca. Para val
 
 A chave secreta do painel (`SECRET_KEY`) é gerada sozinha na primeira execução, em `gerenciador\instance\secret.key`.
 
+**Proteja as pastas com dados.** O banco (`gerenciador\database`) tem nome, curso e prontuário dos alunos, e com a chave secreta (`gerenciador\instance`) dá para entrar no painel sem senha. Pelo padrão do Windows, qualquer conta que entre no servidor consegue ler essas pastas. Deixe acesso só para administradores e para o sistema:
+
+```bat
+cd C:\controle-biblioteca\gerenciador
+mkdir instance
+icacls database /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F
+icacls instance /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F
+```
+
+(`*S-1-5-32-544` é o grupo Administradores e `*S-1-5-18` é o sistema. Os códigos funcionam com o Windows em qualquer idioma.) Confira com `icacls database`: devem aparecer só **Administradores** e **SISTEMA**. Daqui em diante, rode `servir.py` e os scripts (`criar_admin.py`, `remover_admin.py`, `apagar_aluno.py`, `limpar_registros.py`, `git pull`) num terminal aberto com **Executar como administrador**. Sem isso, eles dão "acesso negado".
+
 ### 2.3 Criar os administradores do painel
 
 ```bat
@@ -110,11 +121,12 @@ Os IPs acima são só exemplo. Se as faixas ainda não estiverem definidas, `rem
 
 ```bat
 mkdir D:\backups\biblioteca
+icacls D:\backups\biblioteca /inheritance:r /grant:r *S-1-5-32-544:(OI)(CI)F *S-1-5-18:(OI)(CI)F
 schtasks /Create /SC DAILY /ST 22:00 /RU SYSTEM /TN "Backup controle biblioteca" ^
   /TR "\"C:\Program Files\Python312\python.exe\" C:\controle-biblioteca\gerenciador\backup.py D:\backups\biblioteca 30"
 ```
 
-O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado. De vez em quando, copie a pasta para outra máquina ou para o drive institucional. Essas cópias não se renovam sozinhas: apague as antigas (ver seção 6.4).
+O `icacls` deixa a pasta dos backups só para administradores e para o sistema, como o banco (seção 2.2). O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado. De vez em quando, copie a pasta para outra máquina ou para o drive institucional. Essas cópias não se renovam sozinhas: apague as antigas (ver seção 6.4).
 
 **Para restaurar um backup:** pare o servidor, copie o arquivo escolhido por cima de `gerenciador\database\biblioteca.db`, apague `biblioteca.db-wal` e `biblioteca.db-shm` se existirem, e inicie o servidor de novo.
 
@@ -194,6 +206,7 @@ Depois de ajustar, **teste na conta de um aluno**: login, logout e o caso do ser
 
 - [ ] Painel abre a partir de um computador da biblioteca e da máquina de cada administrador
 - [ ] Cada administrador entra com o próprio usuário e senha
+- [ ] `icacls` nas pastas `database`, `instance` e de backups mostra só Administradores e SISTEMA (seções 2.2 e 2.7)
 - [ ] Login no cliente aparece em "Sessões ativas"
 - [ ] Logout aparece no "Histórico" com o horário certo
 - [ ] **Servidor fora do ar:** pare o servidor, faça login e logout no cliente, ligue o servidor de novo. Em até 1 minuto a sessão aparece no histórico com os horários reais
@@ -221,6 +234,8 @@ O sistema guarda **nome, curso e prontuário** dos usuários, com horários de u
 
 - Esses dados ficam **só no servidor da CTI** e nos backups, e nunca vão para o GitHub (estão no `.gitignore`).
 - Nas máquinas da biblioteca, só ficam os eventos que ainda não chegaram ao servidor (`fila.json`) e a sessão em andamento (`sessao.json`). Os dois arquivos se esvaziam sozinhos. O `cliente.log` não guarda nome, curso nem prontuário, e tem tamanho limitado.
+- No servidor, o banco, a chave do painel e os backups ficam em pastas só para administradores (seções 2.2 e 2.7).
+- O painel usa HTTP, sem criptografia: senhas e dados dos alunos passam pela rede interna sem proteção. Por isso, o firewall (seção 2.6) deve liberar só as faixas da biblioteca e dos administradores, e a porta 5000 nunca deve ficar acessível de fora da rede do campus.
 - Os relatórios exportados também têm dados pessoais: guarde-os em local com acesso restrito.
 - O painel pede para o navegador não guardar cópia das páginas nem dos relatórios, e o login no painel vale por no máximo 10 horas. Mesmo assim, clique em **Sair** ao terminar, principalmente em computadores compartilhados.
 - Painel → **Auditoria** mostra o que cada administrador fez: entradas no painel (com o computador de origem), relatórios exportados (formato e filtros), sessões encerradas, máquinas alteradas e trocas de senha. Os scripts rodados no servidor também aparecem: limpeza, exclusão a pedido do aluno, criação e remoção de administrador e redefinição de senha, com a conta do Windows que rodou cada um. Ali não ficam nomes nem prontuários de alunos (de uma busca, só fica anotado que ela foi feita). A auditoria segue o mesmo prazo de guarda das sessões (seção 6.2). Por isso, cada administrador deve ter o próprio usuário: não compartilhem logins.

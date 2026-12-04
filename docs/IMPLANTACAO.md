@@ -66,6 +66,15 @@ python criar_admin.py nome.do.usuario
 
 O comando pede a senha, com pelo menos 8 caracteres. Repita para cada administrador. Rodar de novo com o mesmo usuário troca a senha.
 
+Quando alguém deixar de trabalhar com o painel (saiu da biblioteca, mudou de setor), **remova o usuário** para que ele não veja mais os dados dos alunos:
+
+```bat
+python remover_admin.py                    (lista os administradores)
+python remover_admin.py nome.do.usuario
+```
+
+A pessoa perde o acesso na hora, mesmo se estiver com o painel aberto. O que ela fez continua na Auditoria.
+
 ### 2.4 Testar
 
 ```bat
@@ -214,7 +223,7 @@ O sistema guarda **nome, curso e prontuário** dos usuários, com horários de u
 - Nas máquinas da biblioteca, só ficam os eventos que ainda não chegaram ao servidor (`fila.json`) e a sessão em andamento (`sessao.json`). Os dois arquivos se esvaziam sozinhos. O `cliente.log` não guarda nome, curso nem prontuário, e tem tamanho limitado.
 - Os relatórios exportados também têm dados pessoais: guarde-os em local com acesso restrito.
 - O painel pede para o navegador não guardar cópia das páginas nem dos relatórios, e o login no painel vale por no máximo 10 horas. Mesmo assim, clique em **Sair** ao terminar, principalmente em computadores compartilhados.
-- Painel → **Auditoria** mostra o que cada administrador fez: entradas no painel (com o computador de origem), relatórios exportados (formato e filtros), sessões encerradas, máquinas alteradas e trocas de senha. Os scripts rodados no servidor também aparecem: limpeza, exclusão a pedido do aluno, criação de administrador e redefinição de senha, com a conta do Windows que rodou cada um. Ali não ficam nomes nem prontuários de alunos (de uma busca, só fica anotado que ela foi feita). A auditoria segue o mesmo prazo de guarda das sessões (seção 6.2). Por isso, cada administrador deve ter o próprio usuário: não compartilhem logins.
+- Painel → **Auditoria** mostra o que cada administrador fez: entradas no painel (com o computador de origem), relatórios exportados (formato e filtros), sessões encerradas, máquinas alteradas e trocas de senha. Os scripts rodados no servidor também aparecem: limpeza, exclusão a pedido do aluno, criação e remoção de administrador e redefinição de senha, com a conta do Windows que rodou cada um. Ali não ficam nomes nem prontuários de alunos (de uma busca, só fica anotado que ela foi feita). A auditoria segue o mesmo prazo de guarda das sessões (seção 6.2). Por isso, cada administrador deve ter o próprio usuário: não compartilhem logins.
 - Defina por quanto tempo os registros serão mantidos (decisão 7) e informe os usuários (decisão 8).
 
 As duas funções já estão prontas no sistema. Depois da reunião com a biblioteca, basta configurar.
@@ -297,6 +306,7 @@ Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 ma
 | Relatório do mês | Painel → **Histórico** → filtrar as datas → **CSV**, **XLSX** ou **PDF** |
 | Administrador quer trocar a senha | No painel: **Trocar senha**, no canto superior direito |
 | Administrador esqueceu a senha | A CTI, no servidor: `python criar_admin.py usuario` |
+| Alguém saiu da biblioteca ou não usa mais o painel | A CTI, no servidor: `python remover_admin.py usuario` (seção 2.3) |
 | Aluno pede para ver ou apagar os dados dele | Seção 6.3 |
 | Saber quem exportou um relatório ou encerrou uma sessão | Painel → **Auditoria** |
 | Cliente mostra "configuração incorreta" | O token do `config.ini` não bate com o do servidor. Os registros ficam guardados na máquina até a correção |

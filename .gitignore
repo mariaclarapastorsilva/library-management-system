@@ -251,6 +251,7 @@ relatorios/
 backups/
 *.bak
 *.log
+*.log.1
 
 # Estado local do cliente (fila offline e sessão em andamento têm nome e prontuário)
 cliente/fila.json

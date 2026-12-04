@@ -255,6 +255,9 @@ def test_sessao_salva_estranha_nao_impede_o_cliente_de_abrir(abrir, servidor, ra
     assert servidor.recebidos == []
     assert not os.path.exists(C.ARQ_SESSAO)
     assert 'Identifique-se para usar este computador' in textos(raiz)
+    if os.path.exists(C.ARQ_LOG):
+        with open(C.ARQ_LOG, encoding='utf-8') as f:
+            assert 'Ana' not in f.read()  # o log não guarda dados pessoais
 
 
 def test_sessao_ilegivel_nao_impede_o_cliente_de_abrir(abrir, servidor, raiz):

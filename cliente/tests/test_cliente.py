@@ -66,6 +66,32 @@ def test_fila_descarta_evento_recusado_e_anota_no_log():
         assert 'evento descartado (404' in f.read()
 
 
+def test_log_do_evento_descartado_nao_tem_dados_pessoais():
+    # O cliente.log fica na máquina dos alunos e não entra na limpeza de registros (LGPD).
+    fila = C.Fila(ApiFalsa(400))
+    fila.adicionar('/api/login', {'prontuario': 'JC123456', 'nome': 'Ana Souza', 'curso': 'Informática',
+                                  'maquina': 'BIB-01', 'horario': '2026-03-01 10:00:00'})
+    fila.enviar()
+    with open(C.ARQ_LOG, encoding='utf-8') as f:
+        conteudo = f.read()
+    assert 'BIB-01' in conteudo and '2026-03-01 10:00:00' in conteudo
+    for dado_pessoal in ('JC123456', 'Ana Souza', 'Informática'):
+        assert dado_pessoal not in conteudo
+
+
+def test_log_nao_cresce_para_sempre(monkeypatch):
+    monkeypatch.setattr(C, 'TAMANHO_MAXIMO_LOG', 100)
+    for i in range(20):
+        C.log(f'linha {i:02d} ' + 'x' * 20)
+    with open(C.ARQ_LOG, encoding='utf-8') as f:
+        atual = f.read()
+    with open(C.ARQ_LOG + '.1', encoding='utf-8') as f:
+        anterior = f.read()
+    assert 'linha 19' in atual
+    assert len(atual) <= 100 + 50 and len(anterior) <= 100 + 50
+    assert 'linha 00' not in atual + anterior  # o mais antigo já saiu
+
+
 def test_fila_mantem_eventos_quando_o_token_esta_errado():
     fila = fila_com(ApiFalsa(401), '/api/login', '/api/logout')
     assert fila.enviar() == 2

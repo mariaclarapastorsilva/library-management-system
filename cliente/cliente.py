@@ -38,7 +38,18 @@ def agora():
     return datetime.now().strftime(FORMATO_DATA)
 
 
+TAMANHO_MAXIMO_LOG = 256 * 1024
+
+
 def log(mensagem):
+    """Anota no cliente.log. Nunca passe nome, curso ou prontuário: o log fica na máquina
+    dos alunos e não entra na limpeza de registros antigos."""
+    try:
+        if os.path.getsize(ARQ_LOG) > TAMANHO_MAXIMO_LOG:
+            # Guarda só o log anterior, para o arquivo não crescer para sempre.
+            os.replace(ARQ_LOG, ARQ_LOG + '.1')
+    except OSError:
+        pass
     try:
         with open(ARQ_LOG, 'a', encoding='utf-8') as f:
             f.write(f'{agora()} {mensagem}\n')
@@ -240,7 +251,9 @@ class Fila:
                     log('servidor recusou o token; eventos mantidos na fila')
                     break
                 if status >= 400:
-                    log(f'evento descartado ({status} {corpo.get("erro", "")}): {evento}')
+                    dados = evento.get('dados', {})
+                    log(f'evento descartado ({status} {corpo.get("erro", "")}): {evento.get("caminho")} '
+                        f'máquina {dados.get("maquina")} horário {dados.get("horario")}')
                 eventos.pop(0)
                 self._gravar(eventos)
             return len(eventos)
@@ -279,7 +292,7 @@ class Cliente:
             self.fila.adicionar('/api/logout', {'maquina': self.config['maquina'], 'horario': ultimo_sinal})
         else:
             # O cliente abre no logon: um arquivo estranho aqui não pode impedi-lo de abrir.
-            log(f'sessao.json com conteúdo inesperado, ignorado: {anterior!r}')
+            log(f'sessao.json com conteúdo inesperado ({type(anterior).__name__}), ignorado')
         self.apagar_sessao()
 
     def apagar_sessao(self):

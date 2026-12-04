@@ -69,7 +69,10 @@ def create_app(config=None):
     def cabecalhos_de_seguranca(resposta):
         # O painel não pode ser embutido em página de outro site (clickjacking).
         resposta.headers.setdefault('X-Frame-Options', 'DENY')
-        resposta.headers.setdefault('Content-Security-Policy', "frame-ancestors 'none'")
+        # O painel não usa JavaScript: o navegador não roda nenhum script, nem um que escape
+        # num nome de aluno. Se um dia o painel passar a usar JS, ajuste script-src aqui.
+        resposta.headers.setdefault('Content-Security-Policy', "frame-ancestors 'none'; script-src 'none'; "
+                                    "object-src 'none'; base-uri 'none'; form-action 'self'")
         resposta.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resposta.headers.setdefault('Referrer-Policy', 'same-origin')
         return resposta

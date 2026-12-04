@@ -57,9 +57,21 @@ def test_sair_do_painel(admin):
 def test_cabecalhos_de_seguranca(client):
     r = client.get('/painel/login')
     assert r.headers['X-Frame-Options'] == 'DENY'
-    assert "frame-ancestors 'none'" in r.headers['Content-Security-Policy']
+    politica = r.headers['Content-Security-Policy']
+    for regra in ("frame-ancestors 'none'", "script-src 'none'", "object-src 'none'", "form-action 'self'"):
+        assert regra in politica
     assert r.headers['X-Content-Type-Options'] == 'nosniff'
     assert r.headers['Referrer-Policy'] == 'same-origin'
+
+
+def test_nenhuma_pagina_do_painel_depende_de_javascript(admin):
+    # O cabeçalho acima bloqueia scripts; uma página que precisasse de JS ficaria quebrada.
+    api_login(admin)
+    for pagina in ('/painel/', '/painel/historico', '/painel/maquinas', '/painel/senha', '/painel/estatisticas/'):
+        r = admin.get(pagina)
+        assert r.status_code == 200, pagina
+        html = r.get_data(as_text=True).lower()
+        assert '<script' not in html and 'javascript:' not in html and ' onclick=' not in html, pagina
 
 
 def test_formulario_vindo_de_outro_site_e_recusado(admin, db):

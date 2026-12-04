@@ -13,7 +13,7 @@ apagados. Rode um backup antes da primeira execução real.
 import argparse
 import os
 
-from app.db import CAMINHO_PADRAO, conectar
+from app.db import CAMINHO_PADRAO, conectar, reescrever_arquivo
 
 ANTIGAS = "FROM sessoes WHERE saida IS NOT NULL AND entrada < ?"
 
@@ -38,9 +38,7 @@ def limpar(con, meses, confirmar):
     con.execute('DELETE ' + ANTIGAS, (corte,))
     removidos = con.execute('DELETE FROM usuarios WHERE id NOT IN (SELECT usuario_id FROM sessoes)').rowcount
     con.commit()
-    # Reescreve o arquivo para que os dados apagados não fiquem em páginas livres do banco.
-    con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-    con.execute('VACUUM')
+    reescrever_arquivo(con)
     print(f'Feito: {total} sessões apagadas, {removidos} alunos removidos do cadastro.')
 
 

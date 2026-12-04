@@ -48,6 +48,7 @@ Instalado no servidor principal da CTI. É responsável por:
 - [x] Estatísticas de uso: sessões por dia, horários de pico, dia da semana, máquinas e cursos (períodos de até 2 anos)
 - [x] Backup do banco de dados
 - [x] Limpeza de registros antigos: apaga por completo o que passar do prazo de guarda (LGPD)
+- [x] Exclusão dos dados de um aluno que pedir (LGPD): `python apagar_aluno.py PRONTUARIO`
 
 ### 2. Cliente (máquina gerenciada — biblioteca)
 
@@ -143,6 +144,7 @@ library-management-system/
 │   ├── criar_admin.py           # cria administrador / troca senha
 │   ├── backup.py                # cópia do banco
 │   ├── limpar_registros.py      # apaga sessões antigas (LGPD)
+│   ├── apagar_aluno.py          # apaga os dados de um aluno que pediu (LGPD)
 │   ├── demo.py                  # painel de demonstração com dados fictícios
 │   ├── run.py                   # servidor de desenvolvimento
 │   ├── servir.py                # servidor de produção (waitress)
@@ -234,7 +236,7 @@ O comando gera alunos e sessões fictícios de 6 semanas num banco separado (`da
 
 ## Testes
 
-Os testes automáticos cobrem a API, o painel, os relatórios, as estatísticas, a limpeza de registros, os scripts de backup e de criação de administrador e o cliente (fila offline, configuração, comunicação com o servidor, telas de entrada e saída, bloqueio e saída de manutenção). Para rodar, na pasta raiz do projeto:
+Os testes automáticos cobrem a API, o painel, os relatórios, as estatísticas, a limpeza de registros, a exclusão dos dados de um aluno, os scripts de backup e de criação de administrador e o cliente (fila offline, configuração, comunicação com o servidor, telas de entrada e saída, bloqueio e saída de manutenção). Para rodar, na pasta raiz do projeto:
 
 ```bash
 python -m pip install -r requirements-dev.txt

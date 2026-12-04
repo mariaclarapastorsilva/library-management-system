@@ -27,6 +27,13 @@ def criar_banco(caminho):
         con.close()
 
 
+def reescrever_arquivo(con):
+    """Depois de apagar dados pessoais: sem isso, eles continuariam no disco, nas páginas
+    livres do banco e no arquivo -wal, até serem sobrescritos."""
+    con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+    con.execute('VACUUM')
+
+
 def get_db():
     if 'db' not in g:
         g.db = conectar(current_app.config['DATABASE'])

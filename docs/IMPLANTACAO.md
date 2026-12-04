@@ -105,7 +105,7 @@ schtasks /Create /SC DAILY /ST 22:00 /RU SYSTEM /TN "Backup controle biblioteca"
   /TR "\"C:\Program Files\Python312\python.exe\" C:\controle-biblioteca\gerenciador\backup.py D:\backups\biblioteca 30"
 ```
 
-O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado. De vez em quando, copie a pasta para outra máquina ou para o drive institucional. Essas cópias não se renovam sozinhas: apague as antigas (ver seção 6.2).
+O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado. De vez em quando, copie a pasta para outra máquina ou para o drive institucional. Essas cópias não se renovam sozinhas: apague as antigas (ver seção 6.4).
 
 **Para restaurar um backup:** pare o servidor, copie o arquivo escolhido por cima de `gerenciador\database\biblioteca.db`, apague `biblioteca.db-wal` e `biblioteca.db-shm` se existirem, e inicie o servidor de novo.
 
@@ -260,7 +260,27 @@ Troque `12` pelo prazo decidido, em meses.
 
 Se o script avisar que há **sessões abertas desde antes do prazo**, são sessões de máquinas que sumiram sem fechar a sessão. Encerre-as no painel (**Sessões ativas → Encerrar**): na próxima limpeza elas serão apagadas.
 
-Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 mais recentes são mantidos. Assim, um registro apagado pela limpeza ainda existe nos backups por até 30 dias. Contando também o intervalo entre as limpezas mensais, ele some de vez em até **prazo + 2 meses**. Informe esse prazo total à biblioteca e ao Encarregado de Dados.
+Contando os backups (seção 6.4) e o intervalo entre as limpezas mensais, um registro some de vez em até **prazo + 2 meses**. Informe esse prazo total à biblioteca e ao Encarregado de Dados.
+
+### 6.3 Aluno que pede para ver ou apagar os dados dele
+
+A LGPD dá ao aluno o direito de saber quais dados o sistema tem sobre ele e de pedir que sejam apagados.
+
+**Para mostrar os dados:** Painel → **Histórico** → busque pelo prontuário completo → exporte em **PDF**. A busca também acha prontuários que *contêm* o número digitado: confira se o PDF só tem o aluno certo e entregue o arquivo só a ele.
+
+**Para apagar**, no servidor (primeiro veja o que será apagado):
+
+```bat
+cd C:\controle-biblioteca\gerenciador
+python apagar_aluno.py SP123456
+python apagar_aluno.py SP123456 --confirmar
+```
+
+Apaga o cadastro e todas as sessões do aluno, e reescreve o arquivo do banco para os dados não ficarem no disco. Se o aluno voltar a usar os computadores, ele é cadastrado de novo no próximo login. Os backups ainda têm os dados por até 30 dias (seção 6.4). Anote a data do pedido e a da exclusão, caso precise comprovar.
+
+### 6.4 Backups
+
+Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 mais recentes são mantidos. Assim, um dado apagado (pela limpeza ou a pedido do aluno) ainda existe nos backups por até 30 dias.
 
 **Cópias dos backups fora do servidor** (outra máquina, drive institucional) **não** se renovam sozinhas. Apague as que tiverem mais de 30 dias, senão os dados continuam guardados depois do prazo.
 
@@ -276,6 +296,7 @@ Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 ma
 | Relatório do mês | Painel → **Histórico** → filtrar as datas → **CSV**, **XLSX** ou **PDF** |
 | Administrador quer trocar a senha | No painel: **Trocar senha**, no canto superior direito |
 | Administrador esqueceu a senha | A CTI, no servidor: `python criar_admin.py usuario` |
+| Aluno pede para ver ou apagar os dados dele | Seção 6.3 |
 | Cliente mostra "configuração incorreta" | O token do `config.ini` não bate com o do servidor. Os registros ficam guardados na máquina até a correção |
 
 ---

@@ -1,4 +1,6 @@
 """Criação do app e detalhes do painel não cobertos em test_painel.py."""
+import re
+
 import pytest
 
 from app import create_app, db as modulo_db
@@ -116,7 +118,9 @@ def test_nenhuma_pagina_do_painel_depende_de_javascript(admin):
         r = admin.get(pagina)
         assert r.status_code == 200, pagina
         html = r.get_data(as_text=True).lower()
-        assert '<script' not in html and 'javascript:' not in html and ' onclick=' not in html, pagina
+        assert '<script' not in html and 'javascript:' not in html, pagina
+        # onclick, onsubmit, onchange...: o navegador também ignora esses com a política acima.
+        assert not re.search(r'\son[a-z]+\s*=', html), pagina
 
 
 def test_formulario_vindo_de_outro_site_e_recusado(admin, db):

@@ -14,10 +14,13 @@
     <td>{{ s.curso }}</td>
     <td>{{ s.entrada }}</td>
     <td>
-      <form class="inline" method="post" action="{{ url_for('painel.encerrar_sessao', sessao_id=s.id) }}"
-            onsubmit="return confirm('Encerrar esta sessão?')">
-        <button class="botao perigo">Encerrar</button>
-      </form>
+      {# Confirmação sem JavaScript: o botão de verdade só aparece depois de abrir "Encerrar". #}
+      <details class="confirmar">
+        <summary>Encerrar</summary>
+        <form method="post" action="{{ url_for('painel.encerrar_sessao', sessao_id=s.id) }}">
+          <button class="botao perigo">Confirmar encerramento</button>
+        </form>
+      </details>
     </td>
   </tr>
   {% endfor %}

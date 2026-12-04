@@ -24,7 +24,7 @@ O sistema já está pronto e testado. Os testes cobriram servidor fora do ar, qu
 
 ## 2. Servidor (máquina da CTI)
 
-Requisitos: Windows com **Python 3.10 ou mais novo**. No instalador, escolha **Customize installation** e marque **Install Python for all users** e **Add Python to environment variables**. Sem isso, as tarefas agendadas (que rodam como sistema) não encontram o Python.
+Requisitos: Windows com **Python 3.12 ou mais novo** (o sistema funciona a partir do 3.9, mas as versões até a 3.10 não recebem mais correções de segurança). No instalador, escolha **Customize installation** e marque **Install Python for all users** e **Add Python to environment variables**. Sem isso, as tarefas agendadas (que rodam como sistema) não encontram o Python.
 
 Anote o caminho completo do Python, que vai ser usado nas tarefas agendadas:
 
@@ -113,7 +113,7 @@ O backup mantém as 30 cópias mais recentes e pode rodar com o servidor ligado.
 
 ## 3. Cliente (cada máquina da biblioteca)
 
-Requisitos: **Python 3.10 ou mais novo**, instalado **para todos os usuários** e com **Add Python to environment variables** marcado (mesmas opções da seção 2). Assim a conta dos alunos encontra o Python no logon. O cliente não precisa de `pip install`.
+Requisitos: **Python 3.12 ou mais novo** (funciona a partir do 3.9, como o servidor), instalado **para todos os usuários** e com **Add Python to environment variables** marcado (mesmas opções da seção 2). Assim a conta dos alunos encontra o Python no logon. O cliente não precisa de `pip install`.
 
 ### 3.1 Copiar e configurar
 

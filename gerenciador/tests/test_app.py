@@ -76,6 +76,39 @@ def test_dados_dos_alunos_nao_ficam_no_cache_do_navegador(admin, pagina):
     assert r.headers['Cache-Control'] == 'no-store'
 
 
+# As únicas rotas abertas sem login no painel. A API usa o token, que fica no config.ini das
+# máquinas (os alunos conseguem lê-lo); por isso ela só registra eventos e nunca devolve dados.
+ROTAS_PUBLICAS = {'api.login', 'api.logout', 'painel.login', 'painel.sair', 'inicio', 'static'}
+
+
+def test_toda_rota_com_dados_exige_login_no_painel(app, client):
+    argumentos = {'sessao_id': 1, 'maquina_id': 1, 'formato': 'csv'}
+    verificadas = 0
+    with app.test_request_context():
+        from flask import url_for
+        for regra in app.url_map.iter_rules():
+            if regra.endpoint in ROTAS_PUBLICAS:
+                continue
+            url = url_for(regra.endpoint, **{a: argumentos[a] for a in regra.arguments})
+            for metodo in regra.methods - {'HEAD', 'OPTIONS'}:
+                r = client.open(url, method=metodo)
+                assert r.status_code == 302 and r.headers['Location'].startswith('/painel/login'), \
+                    f'{metodo} {url} ({regra.endpoint}) respondeu {r.status_code} sem login'
+                verificadas += 1
+    assert verificadas >= 10  # o teste realmente percorreu as rotas
+
+
+def test_respostas_da_api_nao_trazem_dados_de_outros_alunos(client):
+    api_login(client, prontuario='SP111', nome='Ana Primeira', curso='Info')
+    # Outro aluno entra na mesma máquina: a sessão da Ana é fechada, mas nada dela volta.
+    r = api_login(client, prontuario='SP222', nome='Bruno Segundo', curso='Info')
+    assert r.status_code == 201 and set(r.get_json()) == {'sessao_id', 'entrada'}
+    r = api_logout(client)
+    assert r.status_code == 200 and set(r.get_json()) == {'saida', 'encerradas'}
+    for metodo in ('GET', 'PUT', 'DELETE'):
+        assert client.open('/api/login', method=metodo).status_code == 405
+
+
 def test_nenhuma_pagina_do_painel_depende_de_javascript(admin):
     # O cabeçalho acima bloqueia scripts; uma página que precisasse de JS ficaria quebrada.
     api_login(admin)

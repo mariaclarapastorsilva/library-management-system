@@ -32,6 +32,23 @@ def _falhas_recentes(ip):
     lista[:] = [t for t in lista if t > limite]
     return lista
 
+
+_hash_de_ninguem = None
+
+
+def _senha_confere(admin, senha):
+    """Confere a senha gastando o mesmo tempo quando o usuário não existe.
+
+    Sem isso, a resposta mais rápida para um usuário inexistente revelaria quais existem.
+    """
+    global _hash_de_ninguem
+    if admin is None:
+        if _hash_de_ninguem is None:
+            _hash_de_ninguem = generate_password_hash('ninguem')
+        check_password_hash(_hash_de_ninguem, senha)
+        return False
+    return check_password_hash(admin['senha_hash'], senha)
+
 CONSULTA_SESSOES = '''
     SELECT s.id, s.entrada, s.saida, u.prontuario, u.nome, u.curso,
            m.identificador AS maquina, m.descricao AS maquina_descricao,
@@ -129,7 +146,7 @@ def login():
             return render_template('login.html'), 429
         admin = get_db().execute('SELECT * FROM administradores WHERE usuario = ?',
                                  (request.form.get('usuario', '').strip(),)).fetchone()
-        if admin and check_password_hash(admin['senha_hash'], request.form.get('senha', '')):
+        if _senha_confere(admin, request.form.get('senha', '')):
             falhas.clear()
             session.clear()
             session['admin_id'] = admin['id']

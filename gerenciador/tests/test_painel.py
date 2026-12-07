@@ -186,3 +186,19 @@ def test_acerto_zera_a_contagem_de_erros(app, criar_admin, relogio):
     for i in range(4):
         tentar(app.test_client(), f'chute{i}')
     assert tentar(app.test_client(), SENHA_ADMIN).status_code == 302
+
+
+def test_usuario_inexistente_gasta_o_mesmo_trabalho_que_senha_errada(client, criar_admin, monkeypatch):
+    # Pelo tempo de resposta não dá para descobrir quais usuários existem.
+    from werkzeug.security import check_password_hash
+    conferidos = []
+
+    def conferir(guardado, senha):
+        conferidos.append(guardado.split('$')[0])
+        return check_password_hash(guardado, senha)
+    monkeypatch.setattr('app.painel.check_password_hash', conferir)
+    criar_admin()
+    for usuario in ('admin', 'nao.existe'):
+        resposta = client.post('/painel/login', data={'usuario': usuario, 'senha': 'errada'})
+        assert 'Usuário ou senha inválidos' in resposta.get_data(as_text=True)
+    assert len(conferidos) == 2 and conferidos[0] == conferidos[1]  # mesmo algoritmo e custo

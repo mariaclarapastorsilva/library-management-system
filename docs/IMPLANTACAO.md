@@ -325,6 +325,20 @@ Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 ma
 | Aluno pede para ver ou apagar os dados dele | Seção 6.3 |
 | Saber quem exportou um relatório ou encerrou uma sessão | Painel → **Auditoria** |
 | Cliente mostra "configuração incorreta" | O token do `config.ini` não bate com o do servidor. Os registros ficam guardados na máquina até a correção |
+| Atualizar o servidor (versão nova do sistema ou falha de segurança numa biblioteca) | Seção 7.1 |
+
+### 7.1 Atualizar o servidor
+
+Toda semana, o GitHub confere se alguma biblioteca usada pelo servidor (Flask, waitress, openpyxl, reportlab) tem falha de segurança conhecida. Se a verificação **Testes** ficar vermelha na parte **vulnerabilidades**, atualize. Para pegar uma versão nova do sistema, o caminho é o mesmo. Num terminal aberto com **Executar como administrador**:
+
+```bat
+cd C:\controle-biblioteca
+git pull
+cd gerenciador
+python -m pip install --upgrade -r requirements.txt
+```
+
+Depois reinicie o servidor (Agendador de Tarefas → a tarefa da seção 2.5 → **Finalizar** e **Executar**). As máquinas da biblioteca guardam os registros enquanto o servidor está parado e enviam sozinhas quando ele volta.
 
 ---
 

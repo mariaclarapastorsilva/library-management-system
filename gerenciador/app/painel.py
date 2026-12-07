@@ -99,6 +99,22 @@ def auditar(acao, detalhe='', administrador=None):
                      (agora(), administrador or g.admin['usuario'], acao, detalhe))
 
 
+def descrever_filtros(args):
+    """Filtros usados, para a auditoria, sem o texto buscado (que seria nome ou prontuário de um aluno)."""
+    partes = []
+    if args.get('inicio') or args.get('fim'):
+        partes.append(f'período {args.get("inicio") or "início"} a {args.get("fim") or "hoje"}')
+    if args.get('curso'):
+        partes.append(f'curso {args["curso"]}')
+    if args.get('maquina'):
+        partes.append(f'máquina {args["maquina"]}')
+    if args.get('busca'):
+        partes.append('com busca por nome/prontuário')
+    if args.get('prontuario'):
+        partes.append('só um aluno (prontuário exato)')
+    return '; '.join(partes) or 'sem filtros (histórico inteiro)'
+
+
 def login_obrigatorio(view):
     @wraps(view)
     def interna(*args, **kwargs):
@@ -221,6 +237,10 @@ def historico():
     db = get_db()
     limite = 500
     sessoes = consultar_historico(request.args, limite=limite)
+    if request.args.get('busca') or request.args.get('prontuario'):
+        # Procurar um aluno específico é ver os dados dele: vai para a auditoria (sem dizer quem).
+        auditar('consultou aluno no histórico', descrever_filtros(request.args))
+        db.commit()
     cursos = [r[0] for r in db.execute('SELECT DISTINCT curso FROM usuarios ORDER BY curso')]
     maquinas = [r[0] for r in db.execute('SELECT identificador FROM maquinas ORDER BY identificador')]
     return render_template('historico.html', sessoes=sessoes, cursos=cursos, maquinas=maquinas,

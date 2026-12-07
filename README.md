@@ -51,7 +51,7 @@ Instalado no servidor principal da CTI. É responsável por:
 - [x] Exclusão dos dados de um aluno que pedir (LGPD): `python apagar_aluno.py PRONTUARIO`
 - [x] Remoção de administradores que não devem mais ver os dados: `python remover_admin.py USUARIO`
 - [x] Remoção de administradores que não devem mais ver os dados: `python remover_admin.py USUARIO`
-- [x] Auditoria (LGPD): o painel registra quem entrou, exportou relatórios, encerrou sessões, alterou máquinas ou trocou a senha, sem guardar nome nem prontuário de alunos
+- [x] Auditoria (LGPD): o painel registra quem entrou, procurou um aluno no histórico, exportou relatórios, encerrou sessões, alterou máquinas ou trocou a senha, sem guardar nome nem prontuário de alunos
 
 ### 2. Cliente (máquina gerenciada — biblioteca)
 

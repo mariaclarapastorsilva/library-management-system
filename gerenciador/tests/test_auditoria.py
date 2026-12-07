@@ -38,6 +38,19 @@ def test_exportacoes_sao_registradas_com_os_filtros(admin, db):
     ]
 
 
+def test_consulta_a_um_aluno_e_registrada_e_lista_geral_nao(admin, db):
+    api_login(admin)
+    admin.get('/painel/historico')
+    admin.get('/painel/historico', query_string={'curso': 'Informática', 'inicio': '2026-03-01'})
+    assert len(registros(db)) == 1  # só a entrada no painel
+    admin.get('/painel/historico', query_string={'busca': 'Ana'})
+    admin.get('/painel/historico', query_string={'prontuario': 'JC123', 'maquina': 'PC-01'})
+    assert registros(db)[1:] == [
+        ('admin', 'consultou aluno no histórico', 'com busca por nome/prontuário'),
+        ('admin', 'consultou aluno no histórico', 'máquina PC-01; só um aluno (prontuário exato)'),
+    ]
+
+
 def test_formato_invalido_nao_e_registrado(admin, db):
     assert admin.get('/painel/relatorios/historico.doc').status_code == 404
     assert len(registros(db)) == 1  # só a entrada no painel
@@ -71,6 +84,8 @@ def test_auditoria_nunca_guarda_nome_nem_prontuario(admin, db):
         admin.get(f'/painel/relatorios/historico.{formato}', query_string={'busca': 'Carla Auditada'})
         admin.get(f'/painel/relatorios/historico.{formato}', query_string={'busca': 'SP777'})
         admin.get(f'/painel/relatorios/historico.{formato}', query_string={'prontuario': 'SP777'})
+    for filtro in ({'busca': 'Carla Auditada'}, {'busca': 'SP777'}, {'prontuario': 'SP777'}):
+        admin.get('/painel/historico', query_string=filtro)
     admin.post(f'/painel/sessoes/{sessao}/encerrar')
     texto = str(registros(db))
     assert 'com busca por nome/prontuário' in texto and 'só um aluno (prontuário exato)' in texto

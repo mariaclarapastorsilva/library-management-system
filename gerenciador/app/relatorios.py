@@ -6,7 +6,7 @@ from datetime import datetime
 from flask import Blueprint, Response, abort, request
 
 from .db import get_db
-from .painel import auditar, consultar_historico, login_obrigatorio
+from .painel import auditar, consultar_historico, descrever_filtros, login_obrigatorio
 
 bp = Blueprint('relatorios', __name__, url_prefix='/painel/relatorios')
 
@@ -110,22 +110,6 @@ def historico(formato):
     if formato not in FORMATOS:
         abort(404)
     resposta = FORMATOS[formato]()
-    auditar('exportou relatório', f'{formato.upper()}; {_descrever_filtros(request.args)}')
+    auditar('exportou relatório', f'{formato.upper()}; {descrever_filtros(request.args)}')
     get_db().commit()
     return resposta
-
-
-def _descrever_filtros(args):
-    """Filtros usados, sem o texto buscado (que seria nome ou prontuário de um aluno)."""
-    partes = []
-    if args.get('inicio') or args.get('fim'):
-        partes.append(f'período {args.get("inicio") or "início"} a {args.get("fim") or "hoje"}')
-    if args.get('curso'):
-        partes.append(f'curso {args["curso"]}')
-    if args.get('maquina'):
-        partes.append(f'máquina {args["maquina"]}')
-    if args.get('busca'):
-        partes.append('com busca por nome/prontuário')
-    if args.get('prontuario'):
-        partes.append('só um aluno (prontuário exato)')
-    return '; '.join(partes) or 'sem filtros (histórico inteiro)'

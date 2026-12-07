@@ -77,3 +77,8 @@ def test_banco_inexistente(monkeypatch, tmp_path):
 
 def test_argumentos_demais_mostram_o_uso(rodar):
     assert 'Uso:' in rodar('a', 'b')
+
+
+def test_lista_vazia_diz_como_criar(rodar, capsys):
+    assert rodar() == 0
+    assert 'Nenhum administrador' in capsys.readouterr().out

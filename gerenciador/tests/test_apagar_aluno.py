@@ -101,3 +101,22 @@ def test_banco_inexistente_nao_e_criado(tmp_path, monkeypatch):
         rodar(monkeypatch, 'SP111', '--confirmar')
     assert saida.value.code == 1
     assert not caminho.exists()
+
+
+def test_prontuario_em_branco_nao_apaga_nada(caminho, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as saida:
+        rodar(monkeypatch, '  ', '--confirmar')
+    assert saida.value.code == 2  # erro de uso do argparse
+    assert 'informe o prontuário' in capsys.readouterr().err
+    assert contar(caminho) == {'SP111': 3, 'SP222': 3}
+
+
+def test_apaga_mesmo_em_banco_ainda_sem_a_auditoria(caminho):
+    # Código atualizado, mas o servidor ainda não reiniciou para criar a tabela nova:
+    # o pedido do aluno é atendido mesmo assim, só não fica registrado.
+    con = conectar(caminho)
+    con.execute('DROP TABLE auditoria')
+    con.commit()
+    con.close()
+    com_conexao(caminho, 'SP111', True)
+    assert contar(caminho) == {'SP222': 3}

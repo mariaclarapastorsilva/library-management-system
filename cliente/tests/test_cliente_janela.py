@@ -270,6 +270,17 @@ def test_sessao_ilegivel_nao_impede_o_cliente_de_abrir(abrir, servidor, raiz):
         assert 'sessao.json' in f.read()
 
 
+def test_sair_com_a_sessao_salva_ja_apagada(abrir, servidor, raiz):
+    # Alguém (ou uma limpeza da máquina) apagou o sessao.json durante o uso.
+    cliente = abrir()
+    entrar(cliente)
+    os.remove(C.ARQ_SESSAO)
+    cliente.sair()
+    assert servidor.caminhos() == ['/api/login', '/api/logout']
+    assert raiz.fechada
+    assert not os.path.exists(C.ARQ_LOG)  # arquivo já apagado não é problema para anotar
+
+
 def test_sinal_de_vida_atualiza_a_sessao_salva(abrir, monkeypatch):
     cliente = abrir()
     entrar(cliente)

@@ -82,3 +82,21 @@ def test_xlsx_grava_texto_do_aluno_como_texto(admin):
     nome = planilha['B2']
     assert nome.value == FORMULA  # texto exatamente como digitado...
     assert nome.data_type == 's'  # ...mas guardado como texto, não como fórmula
+
+
+def test_pdf_do_pedido_de_acesso_explica_os_dados(admin):
+    from app.relatorios import explicacao_para_o_aluno
+    texto = ' '.join(explicacao_para_o_aluno({'prontuario': ' jc12 '}, 3))
+    assert 'tudo o que o sistema' in texto and 'JC12' in texto
+    assert 'nome, curso e prontuário' in texto and 'Para quê' in texto and 'exclusão' in texto
+    assert explicacao_para_o_aluno({'prontuario': 'JC12'}, 0) == \
+        ['O sistema não guarda nenhum dado sobre o prontuário JC12.']
+    # Com outro filtro o arquivo não tem tudo sobre o aluno: não diz que tem.
+    assert explicacao_para_o_aluno({'prontuario': 'JC12', 'inicio': '2026-01-01'}, 3) == []
+    assert explicacao_para_o_aluno({'busca': 'JC12'}, 3) == []
+    assert explicacao_para_o_aluno({}, 3) == []
+    # E o PDF sai normalmente nos dois casos.
+    preparar(admin)
+    for filtros in ({'prontuario': 'JC123'}, {'prontuario': 'NINGUEM'}):
+        r = admin.get('/painel/relatorios/historico.pdf', query_string=filtros)
+        assert r.status_code == 200 and r.data.startswith(b'%PDF')

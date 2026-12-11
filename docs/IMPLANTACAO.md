@@ -291,7 +291,7 @@ Contando os backups (seção 6.4) e o intervalo entre as limpezas mensais, um re
 
 A LGPD dá ao aluno o direito de saber quais dados o sistema tem sobre ele e de pedir que sejam apagados.
 
-**Para mostrar os dados:** Painel → **Histórico** → busque pelo prontuário → **clique no prontuário** do aluno na tabela → exporte em **PDF**. Clicar no prontuário filtra pelo número exato (a página mostra "Só o aluno de prontuário ..."), então o arquivo não leva sessões de outro aluno cujo prontuário apenas *contém* o mesmo número, como a busca faria. Entregue o arquivo só ao aluno.
+**Para mostrar os dados:** Painel → **Histórico** → busque pelo prontuário → **clique no prontuário** do aluno na tabela → exporte em **PDF**. Clicar no prontuário filtra pelo número exato (a página mostra "Só o aluno de prontuário ..."), então o arquivo não leva sessões de outro aluno cujo prontuário apenas *contém* o mesmo número, como a busca faria. Não use nenhum outro filtro (datas, curso, máquina): assim o PDF sai com o título "Dados guardados sobre um aluno" e explica que dados o sistema guarda, para quê e por quanto tempo, como pede a LGPD. Entregue o arquivo só ao aluno, em até 15 dias do pedido.
 
 **Para apagar**, no servidor (primeiro veja o que será apagado):
 

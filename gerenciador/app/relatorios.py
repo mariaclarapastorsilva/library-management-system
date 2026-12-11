@@ -91,14 +91,40 @@ def gerar_pdf():
         ('GRID', (0, 0), (-1, -1), 0.25, colors.grey),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f5f7fa')]),
     ]))
+    explicacao = explicacao_para_o_aluno(request.args, len(linhas))
     doc.build([
-        Paragraph('Histórico de uso das máquinas', estilos['Title']),
+        Paragraph('Dados guardados sobre um aluno' if explicacao else 'Histórico de uso das máquinas',
+                  estilos['Title']),
         Paragraph(escape(f'Gerado em {datetime.now():%d/%m/%Y %H:%M} · Filtros: {filtros} · '
                          f'{len(linhas)} sessões'), estilos['Normal']),
+        *[Paragraph(escape(texto), estilos['Normal'].clone('explicacao', spaceBefore=6)) for texto in explicacao],
         Spacer(1, 12),
         tabela,
     ])
     return _download(saida.getvalue(), 'application/pdf', 'pdf')
+
+
+def explicacao_para_o_aluno(args, total):
+    """Texto do PDF entregue a um aluno que pediu os próprios dados (LGPD, art. 19).
+
+    Só quando o filtro é apenas o prontuário exato, ou seja, o arquivo tem tudo sobre ele.
+    """
+    if not args.get('prontuario') or any(v for k, v in args.items() if k != 'prontuario'):
+        return []
+    prontuario = args['prontuario'].strip().upper()
+    if not total:
+        return [f'O sistema não guarda nenhum dado sobre o prontuário {prontuario}.']
+    return [
+        f'Este relatório traz tudo o que o sistema de controle de uso dos computadores da biblioteca '
+        f'guarda sobre o prontuário {prontuario}.',
+        'Dados guardados: nome, curso e prontuário, digitados pelo próprio aluno ao entrar num '
+        'computador da biblioteca, e cada uso (máquina, horário de entrada e de saída). Nenhum outro '
+        'dado é coletado.',
+        'Para quê: controlar o uso dos computadores da biblioteca. Os dados ficam no servidor da CTI '
+        'e só os administradores do painel têm acesso a eles.',
+        'Por quanto tempo: os usos são apagados automaticamente depois do prazo de guarda definido '
+        'pela biblioteca. O aluno pode pedir a exclusão dos dados dele a qualquer momento.',
+    ]
 
 
 FORMATOS = {'csv': gerar_csv, 'xlsx': gerar_xlsx, 'pdf': gerar_pdf}

@@ -271,6 +271,8 @@ Os testes usam bancos e arquivos temporários: não mexem no banco real nem na f
 
 ## Implantação na CTI
 
+Para o Encarregado de Dados e a biblioteca: **[docs/LGPD.md](docs/LGPD.md)** resume que dados o sistema trata, para quê, por quanto tempo e com que proteções.
+
 O passo a passo completo, com as decisões necessárias, as permissões, a GPO, o checklist de validação e o uso no dia a dia, está em **[docs/IMPLANTACAO.md](docs/IMPLANTACAO.md)**. Resumo:
 
 1. **Servidor de produção**: `python servir.py` (waitress, porta 5000). Variáveis opcionais: `HOST`, `PORT`, `DATABASE`, `SECRET_KEY`, `API_TOKEN`. Sem `SECRET_KEY`, uma chave é gerada e guardada em `gerenciador/instance/secret.key`.

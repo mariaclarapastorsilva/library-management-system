@@ -230,7 +230,7 @@ A identificação é **obrigatória** (decisão 6). O bloqueio do cliente impede
 
 ## 6. Dados pessoais (LGPD)
 
-O sistema guarda **nome, curso e prontuário** dos usuários, com horários de uso.
+O sistema guarda **nome, curso e prontuário** dos usuários, com horários de uso. Um resumo para o Encarregado de Dados (finalidade, base legal, prazos, direitos dos alunos, segurança e o que fazer num incidente) está em [LGPD.md](LGPD.md).
 
 - Esses dados ficam **só no servidor da CTI** e nos backups, e nunca vão para o GitHub (estão no `.gitignore`).
 - Nas máquinas da biblioteca, só ficam os eventos que ainda não chegaram ao servidor (`fila.json`) e a sessão em andamento (`sessao.json`). Os dois arquivos se esvaziam sozinhos. O `cliente.log` não guarda nome, curso nem prontuário, e tem tamanho limitado.

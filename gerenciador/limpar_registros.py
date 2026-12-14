@@ -35,10 +35,17 @@ def limpar(con, meses, confirmar):
                             (corte,)).fetchone()[0] if tem_auditoria else 0
     if auditoria:
         print(f'Registros da auditoria do painel antes de {corte}: {auditoria}.')
-    if not total and not auditoria:
-        return
     if not confirmar:
-        print('Nada foi alterado. Para apagar de verdade, rode de novo com --confirmar.')
+        if total or auditoria:
+            print('Nada foi alterado. Para apagar de verdade, rode de novo com --confirmar.')
+        return
+    if not total and not auditoria:
+        # Registra mesmo assim: o painel mostra a data da última limpeza, e um mês sem nada
+        # vencido não pode parecer uma limpeza que parou de rodar.
+        auditar_linha_de_comando(con, 'limpeza de registros antigos',
+                                 f'prazo {meses} meses (antes de {corte}): nada a apagar')
+        con.commit()
+        print('Nada a apagar.')
         return
 
     con.execute('DELETE ' + ANTIGAS, (corte,))

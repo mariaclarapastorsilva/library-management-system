@@ -283,6 +283,8 @@ schtasks /Create /SC MONTHLY /D 1 /ST 23:00 /RU SYSTEM /TN "Limpeza controle bib
 
 Troque `12` pelo prazo decidido, em meses.
 
+Cada rodada fica registrada na **Auditoria**, mesmo quando não há nada a apagar. A página da Auditoria mostra a data da última limpeza e um aviso em vermelho se a limpeza nunca rodou ou não roda há mais de 40 dias (tarefa desativada, Python mudou de lugar etc.). Sem a limpeza, os dados ficam guardados além do prazo.
+
 Se o script avisar que há **sessões abertas desde antes do prazo**, são sessões de máquinas que sumiram sem fechar a sessão. Encerre-as no painel (**Sessões ativas → Encerrar**): na próxima limpeza elas serão apagadas.
 
 Contando os backups (seção 6.4) e o intervalo entre as limpezas mensais, um registro some de vez em até **prazo + 2 meses**. Informe esse prazo total à biblioteca e ao Encarregado de Dados.
@@ -324,6 +326,7 @@ Os backups também contêm dados pessoais, mas se renovam sozinhos: só os 30 ma
 | Alguém saiu da biblioteca ou não usa mais o painel | A CTI, no servidor: `python remover_admin.py usuario` (seção 2.3) |
 | Aluno pede para ver ou apagar os dados dele | Seção 6.3 |
 | Saber quem exportou um relatório ou encerrou uma sessão | Painel → **Auditoria** |
+| Aviso vermelho na Auditoria sobre a limpeza | A tarefa agendada da limpeza não está rodando. A CTI confere no Agendador de Tarefas (seção 6.2) |
 | Cliente mostra "configuração incorreta" | O token do `config.ini` não bate com o do servidor. Os registros ficam guardados na máquina até a correção |
 | Atualizar o servidor (versão nova do sistema ou falha de segurança numa biblioteca) | Seção 7.1 |
 

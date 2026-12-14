@@ -55,4 +55,8 @@ def test_sessao_aberta_antiga_gera_aviso_e_nao_e_apagada(con, capsys):
 def test_rodar_de_novo_nao_faz_nada(con, capsys):
     limpar(con, 12, confirmar=True)
     limpar(con, 12, confirmar=True)
-    assert ': 0 sessões de 0 alunos.' in capsys.readouterr().out.splitlines()[-1]
+    saida = capsys.readouterr().out.splitlines()
+    assert ': 0 sessões de 0 alunos.' in saida[-2] and saida[-1] == 'Nada a apagar.'
+    # Mesmo sem nada a apagar, a rodada fica registrada (o painel mostra a última limpeza).
+    ultima = con.execute('SELECT detalhe FROM auditoria ORDER BY id DESC').fetchone()[0]
+    assert ultima.endswith('nada a apagar')

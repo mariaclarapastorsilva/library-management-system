@@ -171,3 +171,37 @@ def test_limpeza_funciona_em_banco_ainda_sem_a_auditoria(db, capsys):
     limpar(db, 12, confirmar=True)
     assert 'Prazo: 12 meses' in capsys.readouterr().out
     apagar(db, 'SP000', confirmar=True)  # os outros scripts também não falham
+
+
+def _limpeza_em(db, dias_atras):
+    quando = (datetime.now() - timedelta(days=dias_atras)).strftime('%Y-%m-%d %H:%M:%S')
+    db.execute("INSERT INTO auditoria (quando, administrador, acao, detalhe) "
+               "VALUES (?, 'linha de comando (SYSTEM)', 'limpeza de registros antigos', 'prazo 12 meses: nada a apagar')",
+               (quando,))
+    db.commit()
+    return quando
+
+
+def test_avisa_quando_a_limpeza_nunca_rodou(admin):
+    html = admin.get('/painel/auditoria').get_data(as_text=True)
+    assert 'A limpeza de registros antigos nunca rodou' in html
+
+
+def test_mostra_a_ultima_limpeza(admin, db):
+    _limpeza_em(db, 90)
+    quando = _limpeza_em(db, 5)
+    html = admin.get('/painel/auditoria').get_data(as_text=True)
+    assert f'Última limpeza de registros antigos: {quando[:16]}' in html
+    assert 'class="msg erro"' not in html
+
+
+def test_avisa_quando_a_limpeza_parou(admin, db):
+    quando = _limpeza_em(db, 41)
+    html = admin.get('/painel/auditoria').get_data(as_text=True)
+    assert f'não roda desde {quando[:10]}' in html
+
+
+def test_limpeza_de_verdade_tira_o_aviso(admin, db):
+    limpar(db, 12, confirmar=True)  # nada a apagar, mas rodou
+    html = admin.get('/painel/auditoria').get_data(as_text=True)
+    assert 'Última limpeza' in html and 'nada a apagar' in html

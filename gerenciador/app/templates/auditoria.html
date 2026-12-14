@@ -7,6 +7,16 @@ máquinas alteradas e trocas de senha. Também aparecem os scripts rodados no se
 (limpeza de registros, exclusão a pedido do aluno, criação e remoção de administrador e redefinição de senha),
 com a conta do Windows que os rodou. Nomes e prontuários de alunos não são anotados aqui.
 Os registros seguem o mesmo prazo de guarda das sessões.</small></p>
+{% if limpeza_atrasada %}
+<p class="msg erro">
+  {% if limpeza %}A limpeza de registros antigos não roda desde {{ limpeza.quando[:10] }}.
+  {% else %}A limpeza de registros antigos nunca rodou.{% endif %}
+  Os dados dos alunos estão ficando guardados além do prazo combinado (LGPD). Avise a CTI: a tarefa
+  agendada "Limpeza controle biblioteca" precisa estar ativa no servidor.
+</p>
+{% else %}
+<p><small>Última limpeza de registros antigos: {{ limpeza.quando[:16] }} ({{ limpeza.detalhe }}).</small></p>
+{% endif %}
 {% if registros %}
 <table>
   <tr><th>Quando</th><th>Administrador</th><th>Ação</th><th>Detalhe</th></tr>

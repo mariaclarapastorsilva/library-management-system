@@ -23,6 +23,10 @@ _relogio = time.monotonic
 DURACAO_LOGIN_SEGUNDOS = 10 * 60 * 60
 _relogio_de_parede = time.time  # o cookie sobrevive a reinícios do servidor; monotonic não
 
+# A limpeza de registros antigos roda uma vez por mês (tarefa agendada, ver IMPLANTACAO.md).
+# Passado este tempo sem rodar, a página da auditoria avisa.
+DIAS_SEM_LIMPEZA = 40
+
 
 def _falhas_recentes(ip):
     """Lista (alterável) dos horários das senhas erradas recentes deste IP."""
@@ -289,5 +293,11 @@ def alternar_maquina(maquina_id):
 @login_obrigatorio
 def auditoria():
     limite = 500
-    registros = get_db().execute('SELECT * FROM auditoria ORDER BY id DESC LIMIT ?', (limite,)).fetchall()
-    return render_template('auditoria.html', registros=registros, limite=limite)
+    db = get_db()
+    registros = db.execute('SELECT * FROM auditoria ORDER BY id DESC LIMIT ?', (limite,)).fetchall()
+    # A limpeza é uma tarefa agendada no servidor: se parou, ninguém percebe sem este aviso.
+    limpeza = db.execute("""SELECT quando, detalhe, julianday(?) - julianday(quando) AS dias FROM auditoria
+                            WHERE acao = 'limpeza de registros antigos' ORDER BY quando DESC LIMIT 1""",
+                         (agora(),)).fetchone()
+    return render_template('auditoria.html', registros=registros, limite=limite, limpeza=limpeza,
+                           limpeza_atrasada=limpeza is None or limpeza['dias'] > DIAS_SEM_LIMPEZA)
